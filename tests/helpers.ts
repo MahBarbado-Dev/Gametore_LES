@@ -2,7 +2,17 @@ import { expect, type Page } from '@playwright/test';
 
 export async function login(page: Page) {
   await page.goto('/login');
-  await page.getByRole('button', { name: 'Preencher' }).click();
+  const email = page.getByLabel('E-mail');
+  const password = page.getByLabel('Senha');
+
+  // O clique em "Preencher" atualiza o estado do React de forma assíncrona.
+  // Repetimos até os campos refletirem os valores antes de enviar o formulário.
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Preencher' }).click();
+    await expect(email).toHaveValue('cliente@demo.com', { timeout: 1_000 });
+    await expect(password).toHaveValue('Senha@123', { timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByTestId('catalog-title')).toBeVisible();
 }

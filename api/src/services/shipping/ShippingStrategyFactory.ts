@@ -30,14 +30,17 @@ for (const { strategy, states } of REGION_STATES) {
   for (const state of states) STRATEGY_BY_STATE[state] = strategy;
 }
 
+function normalizeState(state: string): string {
+  return state.trim().toUpperCase();
+}
+
 export class ShippingStrategyFactory {
   static isValidState(state: string): boolean {
-    return Object.prototype.hasOwnProperty.call(STRATEGY_BY_STATE, state.trim().toUpperCase());
+    return Object.prototype.hasOwnProperty.call(STRATEGY_BY_STATE, normalizeState(state));
   }
 
   static forState(state: string): ShippingStrategy {
-    const normalized = state.trim().toUpperCase();
-    const strategy = STRATEGY_BY_STATE[normalized];
+    const strategy = STRATEGY_BY_STATE[normalizeState(state)];
     if (!strategy) throw new Error(`UF inválida: ${state}`);
     return strategy;
   }

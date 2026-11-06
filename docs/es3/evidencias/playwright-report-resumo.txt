@@ -1,0 +1,65 @@
+All18
+Passed18
+Failed0
+Flaky0
+Skipped0
+Project: chromium
+06/11/2026, 08:13:52
+Total time: 1.5m
+api.spec.ts
+CT-01 — login, logout e autorização por perfilchromium
+2.2s
+api.spec.ts:43
+CT-02 — carrinho respeita estoque e remove itenschromium
+710ms
+api.spec.ts:83
+CT-05 — transições de status são validadas pela API administrativachromium
+426ms
+api.spec.ts:134
+checkout.spec.ts
+Cenário 1 — múltiplos itens e ajuste de quantidadechromium
+9.4s
+checkout.spec.ts:18
+Cenário 2 — compra com endereço e cartão salvoschromium
+7.0s
+checkout.spec.ts:46
+Cenário 3 — novo endereço e novo cartão incorporados ao perfilchromium
+12.0s
+checkout.spec.ts:67
+Cenário 4 — pagamento com múltiplos cartões (mínimo de R$ 10,00)chromium
+11.0s
+checkout.spec.ts:107
+Cenário 5 — cupons com cartão abaixo de R$ 10,00 (RN0035)chromium
+7.7s
+checkout.spec.ts:138
+Cenário 6 — cupons excedentes geram cupom de troca (RN0036)chromium
+7.7s
+checkout.spec.ts:169
+Cenário 7 — pedidos registrados com status EM ABERTOchromium
+3.8s
+checkout.spec.ts:205
+sales.spec.ts
+Cenário 1 — uma categoria no período retorna a soma mensal das vendas ENTREGUEchromium
+261ms
+sales.spec.ts:165
+Cenário 2 — duas categorias são comparadas no mesmo períodochromium
+219ms
+sales.spec.ts:185
+Cenário 3 — gráfico de linhas em reais agrupado por mêschromium
+5.1s
+sales.spec.ts:220
+Cenário 4 — alterar o início ou o fim do período gera novo resultadochromium
+5.6s
+sales.spec.ts:246
+Cenário 5 — compras com status diferente de ENTREGUE não entram no gráficochromium
+198ms
+sales.spec.ts:268
+Cenário 6 — compra que passa a ENTREGUE aparece na consulta seguintechromium
+262ms
+sales.spec.ts:283
+Cenário 7 — acesso permitido ao administrador e negado aos demais perfischromium
+8.0s
+sales.spec.ts:319
+Cenário 8 — consulta respondida em até 1 segundochromium
+341ms
+sales.spec.ts:351

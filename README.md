@@ -17,7 +17,7 @@ O domínio foi adaptado da DRS de livraria para uma loja de jogos: livros → jo
 
 - **API:** Node.js 24, TypeScript, Express 5, Prisma 6 + SQLite
 - **Web:** React 19, Vite 7, React Router 7
-- **Testes:** Playwright (7 cenários da Etapa 1 + 8 cenários da Etapa 3, total de 15)
+- **Testes:** Playwright (18 cenários E2E) e Node Test Runner (57 testes unitários)
 - Valores monetários em **centavos** (`Int`) para evitar erros de arredondamento
 - Autenticação com JWT em cookie `httpOnly`
 - Senhas com bcrypt; cartão persistido apenas com bandeira, nome impresso e últimos 4 dígitos (número completo e CVV não são gravados)
@@ -95,7 +95,8 @@ A API sobe em `http://localhost:4000` e o site em **http://localhost:5173**. Agu
 
 ```bash
 npx playwright install chromium   # baixa o navegador, apenas na primeira vez
-npm run test:e2e                  # recria o banco e executa os 15 cenários
+npm run test:unit                 # 57 testes de regras, sem tocar no banco
+npm run test:e2e                  # recria o banco e executa os 18 cenários
 ```
 
 Atenção: `npm run test:e2e` **recria o banco**, apagando pedidos e dados criados manualmente.
@@ -254,19 +255,29 @@ O cliente demo (`cliente@demo.com`) **permanece sem pedidos no seed** para prese
 
 ### Observação sobre testes
 
-A Etapa 3 adiciona **8 testes automatizados** em `tests/sales.spec.ts`, um para cada cenário do roteiro mínimo de demonstração. A suíte completa fica em **15/15** (7 da Etapa 1 + 8 da Etapa 3).
+A Etapa 3 adiciona **8 testes automatizados** em `tests/sales.spec.ts`, um para cada cenário do roteiro mínimo de demonstração. A Fase 3 de Engenharia de Software III acrescenta 3 testes de API em `tests/api.spec.ts`; a suíte completa fica em **18/18**.
 
 ### Fora do escopo desta atividade
 
 Comparação por produto individual, exportação dos dados do gráfico (RF0058), projeções, outros indicadores e recomendações com IA. A mudança de status do pedido não faz parte desta atividade; a gestão de status e trocas foi entregue na Etapa 4.
 
-## Testes automatizados da Etapa 1
+## Testes automatizados
+
+### Regras de negócio (unitários)
+
+```bash
+npm run test:unit
+```
+
+Executa 57 testes com o test runner nativo do Node.js, sem recriar o banco: 31 de frete (Strategy/Factory), 10 de cupons, 5 de transições de pedido, 5 de transições de troca, 3 de expiração do carrinho e 3 de formatação monetária.
+
+### Interface e API (E2E)
 
 ```bash
 npm run test:e2e
 ```
 
-O comando **recria o banco** (`db:reset`) e executa os **15 cenários** (7 da Etapa 1 + 8 da Etapa 3) em um Chromium via Playwright. Os cenários da Etapa 1 usam a interface real; os da Etapa 3 combinam API, banco e interface.
+O comando **recria o banco** (`db:reset`) e executa os **18 cenários** em Chromium via Playwright: 7 da Etapa 1, 8 da Etapa 3 e 3 de regressão de API (autenticação, carrinho e transições de status). Os cenários da Etapa 1 usam a interface real; os da Etapa 3 combinam API, banco e interface.
 
 | # | Cenário | O que valida |
 | - | ------- | ------------ |

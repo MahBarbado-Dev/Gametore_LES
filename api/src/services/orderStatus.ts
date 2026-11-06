@@ -81,7 +81,3 @@ export function assertExchangeTransition(current: string, next: string) {
     );
   }
 }
-
-export function nextOrderStatus(current: string): string | null {
-  return (ORDER_TRANSITIONS[current] ?? [])[0] ?? null;
-}

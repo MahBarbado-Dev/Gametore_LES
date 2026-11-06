@@ -10,7 +10,7 @@
     "db:migrate": "prisma migrate dev",
     "seed": "tsx prisma/seed.ts",
     "prisma:generate": "prisma generate",
-    "test:unit": "node --import tsx --test test/shipping.test.ts"
+    "test:unit": "node --import tsx --test \"test/*.test.ts\""
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

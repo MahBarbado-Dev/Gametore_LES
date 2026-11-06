@@ -54,8 +54,16 @@ async function fetchSales(request: APIRequestContext, params: Record<string, str
 
 async function loginAdmin(page: Page) {
   await page.goto('/login');
-  await page.getByRole('button', { name: 'Usar administrador' }).click();
-  await expect(page.getByLabel('E-mail')).toHaveValue(ADMIN.email);
+  const email = page.getByLabel('E-mail');
+  const password = page.getByLabel('Senha');
+
+  // Aguarda o estado do React refletir as credenciais antes de enviar.
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Usar administrador' }).click();
+    await expect(email).toHaveValue(ADMIN.email, { timeout: 1_000 });
+    await expect(password).toHaveValue(ADMIN.password, { timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByTestId('catalog-title')).toBeVisible();
 }

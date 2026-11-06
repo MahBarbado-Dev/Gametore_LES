@@ -1,0 +1,87 @@
+
+> gamestore@1.0.0 test:unit
+> npm run test:unit -w api
+
+
+> api@1.0.0 test:unit
+> node --import tsx --test "test/*.test.ts"
+
+▶ expiração do carrinho
+  ✔ define a reserva em 20 minutos (21.355ms)
+  ✔ calcula a expiração a partir do instante informado (2.3081ms)
+  ✔ não altera o instante original (0.4942ms)
+✔ expiração do carrinho (31.2261ms)
+▶ planejamento de cupons
+  ✔ retorna zeros quando não há cupons (6.4776ms)
+  ✔ rejeita cupom inexistente (1.322ms)
+  ✔ rejeita cupom já utilizado (0.624ms)
+  ✔ rejeita cupom expirado (0.4939ms)
+  ✔ rejeita cupom de troca de outro cliente (0.4699ms)
+  ✔ rejeita cupom promocional nominal de outro cliente (0.5586ms)
+  ✔ permite apenas um cupom promocional por compra (RN0033) (0.8383ms)
+  ✔ aplica os cupons e calcula o excedente de troca (RN0036) (0.6352ms)
+  ✔ rejeita cupom que ultrapassa o valor do pedido (RN0036) (0.6882ms)
+  ✔ ignora ids duplicados antes de buscar os cupons (0.7093ms)
+✔ planejamento de cupons (16.2318ms)
+▶ formatação monetária
+  ✔ formata centavos em reais (66.3479ms)
+  ✔ formata valores inteiros com duas casas (0.855ms)
+  ✔ formata zero (0.7358ms)
+✔ formatação monetária (71.4888ms)
+▶ transições de status do pedido
+  ✔ aceita a sequência EM_ABERTO → PAGAMENTO_REALIZADO → EM_TRANSITO → ENTREGUE (2.6544ms)
+  ✔ bloqueia salto de EM_ABERTO direto para ENTREGUE (1.4008ms)
+  ✔ bloqueia alteração de pedido já ENTREGUE ou CANCELADO (0.5179ms)
+  ✔ rejeita status desconhecido como origem (0.8146ms)
+  ✔ mantém todos os status esperados no domínio (7.525ms)
+✔ transições de status do pedido (16.8743ms)
+▶ transições de troca
+  ✔ aceita o fluxo NENHUMA → SOLICITADA → AUTORIZADA → ENVIADO → RECEBIDO → PROCESSADA (0.6468ms)
+  ✔ permite negar uma solicitação (0.5ms)
+  ✔ bloqueia pular da autorização direto para o recebimento (0.6289ms)
+  ✔ bloqueia reabrir uma troca encerrada (1.2046ms)
+  ✔ mantém todos os status de troca esperados (0.6388ms)
+✔ transições de troca (4.7634ms)
+▶ Strategy de frete por região
+  ✔ mantém o valor de SP (2.9155ms)
+  ✔ mantém o valor de RJ (0.3078ms)
+  ✔ mantém o valor de MG (0.2255ms)
+  ✔ mantém o valor de ES (0.3632ms)
+  ✔ mantém o valor de PR (0.413ms)
+  ✔ mantém o valor de SC (0.4671ms)
+  ✔ mantém o valor de RS (0.2832ms)
+  ✔ mantém o valor de DF (0.3321ms)
+  ✔ mantém o valor de GO (2.1711ms)
+  ✔ mantém o valor de MT (0.5614ms)
+  ✔ mantém o valor de MS (0.8828ms)
+  ✔ mantém o valor de BA (0.306ms)
+  ✔ mantém o valor de SE (0.2681ms)
+  ✔ mantém o valor de AL (0.3373ms)
+  ✔ mantém o valor de PE (0.2488ms)
+  ✔ mantém o valor de PB (0.1586ms)
+  ✔ mantém o valor de RN (0.1234ms)
+  ✔ mantém o valor de CE (0.157ms)
+  ✔ mantém o valor de PI (0.1304ms)
+  ✔ mantém o valor de MA (0.1496ms)
+  ✔ mantém o valor de AM (0.1749ms)
+  ✔ mantém o valor de PA (0.1392ms)
+  ✔ mantém o valor de AC (0.1091ms)
+  ✔ mantém o valor de AP (0.0952ms)
+  ✔ mantém o valor de RO (0.1064ms)
+  ✔ mantém o valor de RR (0.1045ms)
+  ✔ mantém o valor de TO (0.1201ms)
+  ✔ normaliza UF em minúsculas e com espaços (0.2962ms)
+  ✔ rejeita UF inexistente (0.961ms)
+✔ Strategy de frete por região (20.484ms)
+▶ ShippingStrategyFactory
+  ✔ devolve a mesma estratégia para UFs da mesma região (0.2239ms)
+  ✔ separa regiões diferentes (0.167ms)
+✔ ShippingStrategyFactory (0.6387ms)
+ℹ tests 57
+ℹ suites 7
+ℹ pass 57
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1080.0552

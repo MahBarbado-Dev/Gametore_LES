@@ -1,0 +1,92 @@
+
+> gamestore@1.0.0 test:e2e
+> npm run db:reset && playwright test
+
+
+> gamestore@1.0.0 db:reset
+> npm run db:reset -w api
+
+
+> api@1.0.0 db:reset
+> prisma migrate reset --force
+
+warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "dev.db" at "file:./dev.db"
+
+Applying migration `20261021131056_init`
+Applying migration `20261021131351_platform_created_at`
+Applying migration `20261021150000_client_crud`
+Applying migration `20261022113113_sales_history_indexes`
+Applying migration `20261022134122_cart_reservation_expiry`
+Applying migration `20261103114955_order_exchange_status`
+Applying migration `20261103140845_ai_chat_recommendations`
+Applying migration `20261104120000_product_cover_image`
+Applying migration `20261104130000_merge_open_processing`
+
+Database reset successful
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261021131056_init/
+    └─ migration.sql
+  └─ 20261021131351_platform_created_at/
+    └─ migration.sql
+  └─ 20261021150000_client_crud/
+    └─ migration.sql
+  └─ 20261022113113_sales_history_indexes/
+    └─ migration.sql
+  └─ 20261022134122_cart_reservation_expiry/
+    └─ migration.sql
+  └─ 20261103114955_order_exchange_status/
+    └─ migration.sql
+  └─ 20261103140845_ai_chat_recommendations/
+    └─ migration.sql
+  └─ 20261104120000_product_cover_image/
+    └─ migration.sql
+  └─ 20261104130000_merge_open_processing/
+    └─ migration.sql
+
+Running generate... (Use --skip-generate to skip the generators)
+[2K[1A[2K[GRunning generate... - Prisma Client
+[2K[1A[2K[G✔ Generated Prisma Client (v6.19.3) to .\..\node_modules\@prisma\client in 434m
+s
+
+Running seed command `tsx prisma/seed.ts` ...
+Seed concluído: 30 jogos, 3 plataformas, 8 cupons e 234 pedidos históricos (162 ENTREGUES, 72 em outros status).
+Recomendação com IA: 16 avaliações registradas para ana.souza e carla.mendes.
+Demonstração de pedidos: 2 pedidos EM ABERTO e 3 trocas em andamento (ana.souza e carla.mendes).
+Cliente: cliente@demo.com / Senha@123
+Admin: admin@demo.com / Admin@123
+Outros clientes: ana.souza@demo.com e carla.mendes@demo.com / Senha@123
+Cliente inativo para demonstração: bruno.lima@demo.com
+
+The seed command has been executed.
+
+
+Running 18 tests using 1 worker
+
+  ok  1 [chromium] › tests\api.spec.ts:43:5 › CT-01 — login, logout e autorização por perfil (2.2s)
+  ok  2 [chromium] › tests\api.spec.ts:83:5 › CT-02 — carrinho respeita estoque e remove itens (710ms)
+  ok  3 [chromium] › tests\api.spec.ts:134:5 › CT-05 — transições de status são validadas pela API administrativa (426ms)
+  ok  4 [chromium] › tests\checkout.spec.ts:18:5 › Cenário 1 — múltiplos itens e ajuste de quantidade (9.4s)
+  ok  5 [chromium] › tests\checkout.spec.ts:46:5 › Cenário 2 — compra com endereço e cartão salvos (7.0s)
+  ok  6 [chromium] › tests\checkout.spec.ts:67:5 › Cenário 3 — novo endereço e novo cartão incorporados ao perfil (12.0s)
+  ok  7 [chromium] › tests\checkout.spec.ts:107:5 › Cenário 4 — pagamento com múltiplos cartões (mínimo de R$ 10,00) (11.0s)
+  ok  8 [chromium] › tests\checkout.spec.ts:138:5 › Cenário 5 — cupons com cartão abaixo de R$ 10,00 (RN0035) (7.7s)
+  ok  9 [chromium] › tests\checkout.spec.ts:169:5 › Cenário 6 — cupons excedentes geram cupom de troca (RN0036) (7.7s)
+  ok 10 [chromium] › tests\checkout.spec.ts:205:5 › Cenário 7 — pedidos registrados com status EM ABERTO (3.8s)
+  ok 11 [chromium] › tests\sales.spec.ts:165:5 › Cenário 1 — uma categoria no período retorna a soma mensal das vendas ENTREGUE (261ms)
+  ok 12 [chromium] › tests\sales.spec.ts:185:5 › Cenário 2 — duas categorias são comparadas no mesmo período (219ms)
+  ok 13 [chromium] › tests\sales.spec.ts:220:5 › Cenário 3 — gráfico de linhas em reais agrupado por mês (5.1s)
+  ok 14 [chromium] › tests\sales.spec.ts:246:5 › Cenário 4 — alterar o início ou o fim do período gera novo resultado (5.6s)
+  ok 15 [chromium] › tests\sales.spec.ts:268:5 › Cenário 5 — compras com status diferente de ENTREGUE não entram no gráfico (198ms)
+  ok 16 [chromium] › tests\sales.spec.ts:283:5 › Cenário 6 — compra que passa a ENTREGUE aparece na consulta seguinte (262ms)
+  ok 17 [chromium] › tests\sales.spec.ts:319:5 › Cenário 7 — acesso permitido ao administrador e negado aos demais perfis (8.0s)
+  ok 18 [chromium] › tests\sales.spec.ts:351:5 › Cenário 8 — consulta respondida em até 1 segundo (341ms)
+
+  18 passed (1.5m)
