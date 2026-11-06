@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isValidCpf, normalizeCpf } from './services/clients';
-import { isValidState } from './services/money';
+import { isValidState } from './services/shipping';
 
 export const ufSchema = z
   .string()

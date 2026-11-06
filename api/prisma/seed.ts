@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
-import { shippingCentsFor } from '../src/services/money';
+import { shippingCentsFor } from '../src/services/shipping';
 
 const prisma = new PrismaClient();
 

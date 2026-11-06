@@ -5,7 +5,8 @@ import { audit } from '../audit';
 import { prisma } from '../prisma';
 import { CART_EXPIRED_MESSAGE, prepareCart } from './cart';
 import { planCoupons } from './coupons';
-import { formatBRL, shippingCentsFor } from './money';
+import { formatBRL } from './money';
+import { shippingCentsFor } from './shipping';
 
 const CARD_MIN_CENTS = 1000;
 

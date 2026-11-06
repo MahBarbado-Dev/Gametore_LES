@@ -4,7 +4,7 @@ import { prisma } from '../prisma';
 import { ApiError } from '../errors';
 import { CART_EXPIRED_MESSAGE, loadCart } from '../services/cart';
 import { planCoupons } from '../services/coupons';
-import { isValidState, shippingCentsFor } from '../services/money';
+import { isValidState, shippingCentsFor } from '../services/shipping';
 import { createOrder } from '../services/orders';
 import { addressBaseSchema, cardBaseSchema, ufSchema } from '../validation';
 
