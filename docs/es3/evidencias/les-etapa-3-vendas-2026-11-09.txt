@@ -1,0 +1,31 @@
+Evidência de execução — LES Etapa 3 (análise do histórico de vendas)
+Data: 09/11/2026
+Branch: es3
+Comando: npm run test:e2e
+Resultado: 18/18 testes aprovados (8 da análise de vendas)
+Tempo total: 1,5 min
+
+Massa de dados confirmada após o seed:
+- 236 pedidos no total
+- 162 pedidos ENTREGUE
+- 74 pedidos em outros status (72 históricos + 2 pedidos de demonstração)
+- 18 meses de histórico: junho/2025 a novembro/2026
+- 3 categorias: Xbox, PlayStation e Nintendo Switch
+
+Cenários da análise de vendas (tests/sales.spec.ts):
+1. ok — uma categoria no período retorna a soma mensal das vendas ENTREGUE (260 ms)
+2. ok — duas categorias são comparadas no mesmo período (203 ms)
+3. ok — gráfico de linhas em reais agrupado por mês (4,8 s, inclui navegação)
+4. ok — alterar o início ou o fim do período gera novo resultado (5,5 s, inclui navegação)
+5. ok — compras com status diferente de ENTREGUE não entram no gráfico (197 ms)
+6. ok — compra que passa a ENTREGUE aparece na consulta seguinte (236 ms)
+7. ok — acesso permitido ao administrador e negado aos demais perfis (8,0 s, API + interface)
+8. ok — consulta respondida em até 1 segundo (250 ms no teste completo)
+
+Requisitos verificados:
+- RF0055: período com mês inicial/final e comparação entre categorias.
+- RNF0043: gráfico de linhas com mês/ano no eixo X e valores em reais no eixo Y.
+- RNF0011: consulta abaixo de 1 segundo (medição no servidor e tempo total).
+- Critérios: apenas pedidos ENTREGUE; agrupamento mensal; acesso restrito a ADMIN.
+
+Observação: o Cenário 6 altera o status direto no banco para isolar a consulta e restaura o valor original ao final. A medida do gráfico é a soma de preço × quantidade dos itens; o frete não é rateado entre categorias.

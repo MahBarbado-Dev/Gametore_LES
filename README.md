@@ -239,17 +239,19 @@ A análise fica em **http://localhost:5173/admin/vendas** (Administração → *
 
 1. Entre com `admin@demo.com` / `Admin@123`.
 2. Abra **Administração → Análise de vendas**.
-3. O período padrão cobre os últimos seis meses e as três categorias já vêm marcadas; o seed tem vendas de junho/2025 a outubro/2026.
+3. O período padrão cobre os últimos seis meses e as três categorias já vêm marcadas; o seed tem vendas de junho/2025 até o mês atual.
 4. Selecione o **mês** e o **ano** nos menus suspensos **Mês inicial** e **Mês final** (sem escolher o dia): a consulta é refeita automaticamente (RF0055/RF0056).
 5. Desmarque uma categoria para comparar as demais; a última categoria selecionada não pode ser removida (RF0057).
 6. Passe o cursor sobre um ponto da linha para ver a categoria, o mês/ano e o valor exato (RNF0046).
 
 ### Massa de dados da análise
 
-O seed gera **221 pedidos históricos** de **junho/2025 a outubro/2026** (17 meses) para Ana, Carla e Bruno:
+O seed gera pedidos históricos de **junho/2025 até o mês atual** para Ana, Carla e Bruno. Na data desta entrega (novembro/2026, 18 meses), são **234 pedidos**:
 
-- **153 pedidos `ENTREGUE`** — nove por mês (três de cada categoria), usados no gráfico;
-- **68 pedidos em outros status** — um de cada `EM_ABERTO`, `EM_TRANSITO`, `PAGAMENTO_REALIZADO` e `CANCELADO` por mês (quatro por mês), para comprovar que o filtro de status funciona.
+- **162 pedidos `ENTREGUE`** — nove por mês (três de cada categoria), usados no gráfico;
+- **72 pedidos em outros status** — um de cada `EM_ABERTO`, `EM_TRANSITO`, `PAGAMENTO_REALIZADO` e `CANCELADO` por mês (quatro por mês), para comprovar que o filtro de status funciona.
+
+Como o seed acompanha o mês corrente, os totais crescem a cada mês; os valores acima são os da base usada na demonstração.
 
 O cliente demo (`cliente@demo.com`) **permanece sem pedidos no seed** para preservar os 7 cenários automatizados da Etapa 1, que esperam exatamente os 6 pedidos criados pelo próprio teste.
 
