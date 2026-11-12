@@ -99,6 +99,9 @@ export function SalesHistoryPage() {
   const [data, setData] = useState<SalesHistory | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Incrementa a cada consulta concluída para reiniciar a animação de "atualizado"
+  // nos indicadores e no gráfico, tornando visível a mudança de período/categoria.
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     api<{ platforms: Platform[] }>('/catalog/platforms')
@@ -138,6 +141,7 @@ export function SalesHistoryPage() {
         .then((result) => {
           if (!cancelled) {
             setData(result);
+            setRevision((current) => current + 1);
           }
         })
         .catch((err) => {
@@ -253,7 +257,7 @@ export function SalesHistoryPage() {
         </p>
       )}
 
-      <section className="admin-stats">
+      <section className="admin-stats" key={`stats-${revision}`}>
         <div className="admin-stat">
           <span className="muted small">Vendas no período</span>
           <strong data-testid="sales-total">{data ? formatBRL(data.totalCents) : '—'}</strong>
@@ -283,7 +287,7 @@ export function SalesHistoryPage() {
           </div>
         </header>
 
-        <div className="sales-chart-area">
+        <div className="sales-chart-area" key={`chart-${revision}`}>
           {loading && !data && <p className="muted">Consultando histórico de vendas…</p>}
           {!loading && data && data.orderCount === 0 && (
             <div className="empty-state" data-testid="sales-empty">

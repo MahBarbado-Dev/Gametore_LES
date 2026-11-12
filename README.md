@@ -295,21 +295,31 @@ O relatório HTML é gerado em `playwright-report/` (abra com `npx playwright sh
 
 ## Testes automatizados da Etapa 3
 
-### Modo demonstração (navegador visível)
+### Modo demonstração — janela lateral com as etapas e o check (UI mode)
 
 ```bash
 npm run test:demo
 ```
 
-O comando recria o banco, abre o Chromium visível e executa os 8 cenários do roteiro de vendas **pela interface web**, com as ações desaceleradas (`slowMo` de 800 ms) para acompanhar a apresentação. Duração aproximada: 2 minutos. Para desacelerar ainda mais, aumente `slowMo` em `playwright.demo.config.ts`.
+Recria o banco e abre a **janela do Playwright UI mode**: à esquerda fica a lista dos 8 cenários com o **check de cada etapa** que rodou; ao centro, a linha do tempo com o "time travel" mostra a tela a cada passo (clique em uma ação para ver o antes/depois). Para iniciar, clique no **triângulo ▶ (Run all)** no topo da lista. As ações ficam desaceleradas (`slowMo` de 1500 ms) e há pausas de apresentação após cada consulta, com o gráfico rolado para a área visível e um realce rápido mostrando que ele refletiu a mudança de período/categoria.
 
-### Execução normal (headless)
+> No UI mode o navegador roda em modo headless por dentro; o que você vê é o painel com os passos e os snapshots da tela. Para ver o navegador de verdade, use o comando abaixo.
+
+### Modo demonstração — navegador visível e desacelerado
+
+```bash
+npm run test:demo:browser
+```
+
+Recria o banco e abre o **Chromium visível**, percorrendo os 8 cenários pela interface web com `slowMo` de 1500 ms e pausas de apresentação. O gráfico é rolado para a área visível a cada mudança e pisca rapidamente para evidenciar a atualização. Duração aproximada: 3 a 4 minutos. Para ajustar o ritmo, altere `slowMo` e as pausas em `playwright.demo.config.ts` / `tests/sales.spec.ts`.
+
+### Execução normal (headless, rápida)
 
 ```bash
 npx playwright test tests/sales.spec.ts
 ```
 
-Nos dois modos os 8 cenários rodam no navegador, usando a interface administrativa como um usuário faria. Os valores esperados são calculados diretamente no banco (`api/prisma/dev.db`) e comparados com o que aparece na tela: totais, quantidade de meses, linhas do gráfico, legenda e tooltips. O Cenário 6 faz a transição `EM_TRANSITO` → `ENTREGUE` na tela de pedidos e restaura o status ao final.
+Nos três modos os 8 cenários rodam no navegador, usando a interface administrativa como um usuário faria. Os valores esperados são calculados diretamente no banco (`api/prisma/dev.db`) e comparados com o que aparece na tela: totais, quantidade de meses, linhas do gráfico, legenda e tooltips. O Cenário 6 faz a transição `EM_TRANSITO` → `ENTREGUE` na tela de pedidos e restaura o status ao final. As pausas de apresentação só existem nos modos de demonstração.
 
 | # | Cenário | O que valida |
 | - | ------- | ------------ |

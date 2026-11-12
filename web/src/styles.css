@@ -32,6 +32,31 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Barra de rolagem no idioma visual do app (azul-marinho + azul de destaque). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a4262 #0a1526;
+}
+
+*::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #0a1526;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #2a4262, #1b2c45);
+  border-radius: 99px;
+  border: 3px solid #0a1526;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #3b82f6, #2563eb);
+}
+
 a {
   color: inherit;
   text-decoration: none;
@@ -1527,6 +1552,7 @@ h3 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
   margin-bottom: 18px;
+  animation: sales-refresh 600ms ease;
 }
 
 .admin-stat {
@@ -1849,6 +1875,23 @@ h3 {
 
 .sales-chart-area {
   margin-top: 12px;
+  animation: sales-refresh 750ms ease;
+}
+
+/* Realce rápido a cada nova consulta, para evidenciar que o gráfico refletiu a
+   mudança de período ou de categoria. Reiniciado via key no React. */
+@keyframes sales-refresh {
+  0% {
+    opacity: 0.35;
+    transform: translateY(8px);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .sales-chart {
@@ -1860,6 +1903,27 @@ h3 {
 .sales-chart__scroll {
   overflow-x: auto;
   padding-bottom: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #2a4262 #0a1526;
+}
+
+.sales-chart__scroll::-webkit-scrollbar {
+  height: 10px;
+}
+
+.sales-chart__scroll::-webkit-scrollbar-track {
+  background: #0a1526;
+  border-radius: 99px;
+}
+
+.sales-chart__scroll::-webkit-scrollbar-thumb {
+  background: linear-gradient(90deg, #2a4262, #3b82f6);
+  border-radius: 99px;
+  border: 2px solid #0a1526;
+}
+
+.sales-chart__scroll::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(90deg, #3b82f6, #60a5fa);
 }
 
 .sales-chart__frame {

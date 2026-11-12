@@ -1,13 +1,25 @@
 Evidência de execução — LES Etapa 3 (análise do histórico de vendas)
 Data: 12/11/2026
 Branch: es3
-Comando: npm run test:demo
-Resultado: 8/8 cenários aprovados no navegador visível (Chromium, slowMo de 800 ms)
-Tempo total: 1,5 min
 
-O comando recria o banco e abre o Chromium visível, executando todo o roteiro pela
-interface web (login de administrador, painel de vendas, filtros, gráfico e tela de
-pedidos). As ações ficam desaceleradas para acompanhamento durante a apresentação.
+Comandos de demonstração:
+- npm run test:demo          -> Playwright UI mode (janela lateral com a lista dos
+                                cenários, o check de cada etapa e o time travel da tela)
+- npm run test:demo:browser  -> Chromium visível e desacelerado
+
+Resultado: 8/8 cenários aprovados nos dois modos.
+Tempo total (navegador visível): 3,9 min.
+
+Ritmo e visibilidade (correções desta entrega):
+- slowMo de 1500 ms por ação + pausas de apresentação após login, consultas,
+  tooltips e troca de status.
+- O gráfico é rolado para a área visível a cada consulta (scrollIntoView) e recebe
+  um realce rápido (animação sales-refresh) para evidenciar que refletiu a mudança
+  de período ou de categoria; os indicadores também piscam ao atualizar.
+- Viewport de demonstração 1440x900 para o gráfico caber na tela.
+- No UI mode o navegador roda headless por dentro; o painel mostra os passos e os
+  snapshots da tela (verificado: UI servida em /trace/uiMode.html, título
+  "Playwright Test"). Para ver o navegador real, usar test:demo:browser.
 
 Massa de dados confirmada após o seed:
 - 236 pedidos no total
@@ -16,17 +28,20 @@ Massa de dados confirmada após o seed:
 - 18 meses de histórico: junho/2025 a novembro/2026
 - 3 categorias: Xbox, PlayStation e Nintendo Switch
 
-Cenários da análise de vendas (tests/sales.spec.ts):
-1. ok — uma categoria no período retorna a soma mensal das vendas ENTREGUE (16,2 s)
-2. ok — duas categorias são comparadas no mesmo período (9,1 s)
-3. ok — gráfico de linhas em reais agrupado por mês (8,3 s)
-4. ok — alterar o início ou o fim do período gera novo resultado (10,1 s)
-5. ok — compras com status diferente de ENTREGUE não entram no gráfico (8,2 s)
-6. ok — compra que passa a ENTREGUE aparece na consulta seguinte (16,6 s)
-7. ok — acesso permitido ao administrador e negado aos demais perfis (9,7 s)
-8. ok — consulta respondida em até 1 segundo (8,3 s)
+Cenários da análise de vendas (tests/sales.spec.ts), tempos do navegador visível:
+1. ok — uma categoria no período retorna a soma mensal das vendas ENTREGUE (42,9 s)
+2. ok — duas categorias são comparadas no mesmo período (23,1 s)
+3. ok — gráfico de linhas em reais agrupado por mês (21,5 s)
+4. ok — alterar o início ou o fim do período gera novo resultado (32,1 s)
+5. ok — compras com status diferente de ENTREGUE não entram no gráfico (21,5 s)
+6. ok — compra que passa a ENTREGUE aparece na consulta seguinte (41,0 s)
+7. ok — acesso permitido ao administrador e negado aos demais perfis (24,3 s)
+8. ok — consulta respondida em até 1 segundo (21,4 s)
 
-Suíte E2E completa: 18/18 aprovados em execução headless (npm run test:e2e).
+Validação adicional:
+- tests/sales.spec.ts headless (sem pausas): 8/8 em 1,1 min.
+- Suíte E2E completa: 18/18 aprovados (npm run test:e2e).
+- Build de api e web sem erros (npm run build).
 
 Requisitos verificados:
 - RF0055: período com mês inicial/final e comparação entre categorias.
@@ -42,5 +57,7 @@ Observações:
 - O Cenário 8 mede no navegador o tempo das chamadas a /api/admin/sales-history.
 - A medida do gráfico é a soma de preço × quantidade dos itens; o frete não é rateado
   entre categorias.
-- Para desacelerar ainda mais a apresentação, aumente slowMo em
-  playwright.demo.config.ts.
+- As pausas de apresentação só existem nos modos de demonstração (metadata.demo);
+  a suíte E2E normal permanece rápida.
+- Para ajustar o ritmo, altere slowMo em playwright.demo.config.ts e as pausas
+  (presentPause/revealChart) em tests/sales.spec.ts.

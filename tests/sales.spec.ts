@@ -17,9 +17,31 @@ const CATEGORY_SLUGS = ['xbox', 'playstation', 'nintendo-switch'];
 
 test.describe.configure({ mode: 'serial' });
 
+// Ativado apenas pela configuração de demonstração (metadata.demo). Fora dela os
+// testes rodam rápidos e sem pausas, como na suíte E2E normal.
+let demoMode = false;
+
+test.beforeEach(async ({}, testInfo) => {
+  demoMode = testInfo.config.metadata?.demo === true;
+});
+
 test.afterAll(async () => {
   await prisma.$disconnect();
 });
+
+// Pausa de apresentação: dá tempo de o professor ler a tela antes do próximo passo.
+async function presentPause(page: Page, ms = 1500) {
+  if (demoMode) await page.waitForTimeout(ms);
+}
+
+// Rola o gráfico para a área visível e pausa, para que a mudança de período ou de
+// categoria fique claramente refletida na tela (e não fora da área visível).
+async function revealChart(page: Page, ms = 1800) {
+  const chart = page.getByTestId('sales-chart');
+  await chart.scrollIntoViewIfNeeded();
+  await expect(chart).toBeVisible();
+  await presentPause(page, ms);
+}
 
 function brlToCents(text: string): number {
   const match = text.match(/R\$\s*([\d.]+),(\d{2})/);
@@ -41,12 +63,14 @@ async function loginAdmin(page: Page) {
 
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByTestId('catalog-title')).toBeVisible();
+  await presentPause(page, 1200);
 }
 
 async function openSalesPage(page: Page) {
   await loginAdmin(page);
   await page.goto('/admin/vendas');
   await expect(page.getByTestId('sales-chart')).toBeVisible();
+  await revealChart(page, 1500);
 }
 
 async function selectPeriod(page: Page, start: string, end: string) {
@@ -78,7 +102,7 @@ async function waitForSales(page: Page, bucketCount: number, totalCents: number)
       timeout: 20_000,
     })
     .toBe(totalCents);
-  await expect(page.getByTestId('sales-chart')).toBeVisible();
+  await revealChart(page);
 }
 
 async function legendCents(page: Page, categoryName: string) {
@@ -209,6 +233,7 @@ test('Cenário 1 — uma categoria no período retorna a soma mensal das vendas 
     const tooltip = page.getByTestId('sales-tooltip');
     await expect(tooltip).toBeVisible();
     expect(brlToCents((await tooltip.textContent()) ?? '')).toBe(expected[index]);
+    await presentPause(page, 800);
   }
 
   const orders = await prisma.order.count({
@@ -361,6 +386,7 @@ test('Cenário 6 — compra que passa a ENTREGUE aparece na consulta seguinte', 
     await expect(page.getByTestId('admin-order-notice')).toContainText(
       'Status do pedido atualizado',
     );
+    await presentPause(page, 1500);
 
     await page.goto('/admin/vendas');
     await expect(page.getByTestId('sales-chart')).toBeVisible();
@@ -384,6 +410,7 @@ test('Cenário 7 — acesso permitido ao administrador e negado aos demais perfi
   const adminPage = await adminContext.newPage();
   await openSalesPage(adminPage);
   await expect(adminPage.getByTestId('sales-chart')).toBeVisible();
+  await revealChart(adminPage, 1500);
   await adminContext.close();
 
   const clientContext = await browser.newContext({ baseURL: 'http://localhost:5173' });
@@ -392,6 +419,7 @@ test('Cenário 7 — acesso permitido ao administrador e negado aos demais perfi
   await clientPage.goto('/admin/vendas');
   await expect(clientPage.getByRole('heading', { name: 'Acesso restrito' })).toBeVisible();
   await expect(clientPage.getByTestId('sales-chart')).toHaveCount(0);
+  await presentPause(clientPage, 1500);
   await clientContext.close();
 });
 
