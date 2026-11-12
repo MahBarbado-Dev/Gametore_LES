@@ -136,6 +136,7 @@ export function SalesLineChart({
                           cy={yFor(value)}
                           r={11}
                           fill="transparent"
+                          data-testid={`sales-point-${item.slug}-${buckets[bucketIndex]?.key}`}
                           onMouseEnter={() => setHover({ seriesIndex, bucketIndex })}
                           onMouseLeave={() => setHover(null)}
                         />

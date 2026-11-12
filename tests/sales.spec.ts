@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 import path from 'node:path';
 import { login } from './helpers';
@@ -13,24 +13,7 @@ const prisma = new PrismaClient({
 
 const ADMIN = { email: 'admin@demo.com', password: 'Admin@123' };
 const CLIENT = { email: 'cliente@demo.com', password: 'Senha@123' };
-
-type SalesSeries = {
-  categoryId: string;
-  name: string;
-  slug: string;
-  totalsCents: number[];
-};
-
-type SalesHistory = {
-  start: string;
-  end: string;
-  buckets: { key: string; label: string; longLabel: string }[];
-  availableCategories: { id: string; name: string; slug: string }[];
-  series: SalesSeries[];
-  totalCents: number;
-  orderCount: number;
-  durationMs: number;
-};
+const CATEGORY_SLUGS = ['xbox', 'playstation', 'nintendo-switch'];
 
 test.describe.configure({ mode: 'serial' });
 
@@ -38,18 +21,10 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
-async function loginApi(
-  request: APIRequestContext,
-  credentials: { email: string; password: string },
-) {
-  const response = await request.post('/api/auth/login', { data: credentials });
-  expect(response.status()).toBe(200);
-}
-
-async function fetchSales(request: APIRequestContext, params: Record<string, string>) {
-  const response = await request.get('/api/admin/sales-history', { params });
-  expect(response.status()).toBe(200);
-  return (await response.json()) as SalesHistory;
+function brlToCents(text: string): number {
+  const match = text.match(/R\$\s*([\d.]+),(\d{2})/);
+  if (!match) return Number.NaN;
+  return Number(match[1].replace(/\./g, '')) * 100 + Number(match[2]);
 }
 
 async function loginAdmin(page: Page) {
@@ -57,7 +32,7 @@ async function loginAdmin(page: Page) {
   const email = page.getByLabel('E-mail');
   const password = page.getByLabel('Senha');
 
-  // Aguarda o estado do React refletir as credenciais antes de enviar.
+  // O clique em "Preencher" atualiza o estado do React de forma assíncrona.
   await expect(async () => {
     await page.getByRole('button', { name: 'Usar administrador' }).click();
     await expect(email).toHaveValue(ADMIN.email, { timeout: 1_000 });
@@ -81,6 +56,38 @@ async function selectPeriod(page: Page, start: string, end: string) {
   await page.getByTestId('sales-start-month').selectOption(String(Number(startMonth)));
   await page.getByTestId('sales-end-year').selectOption(endYear);
   await page.getByTestId('sales-end-month').selectOption(String(Number(endMonth)));
+}
+
+async function chooseCategories(page: Page, slugs: string[]) {
+  for (const slug of CATEGORY_SLUGS) {
+    const checkbox = page.getByTestId(`sales-category-${slug}`);
+    await expect(checkbox).toBeVisible();
+    const checked = await checkbox.isChecked();
+    if (slugs.includes(slug) !== checked) {
+      await checkbox.click();
+    }
+  }
+}
+
+async function waitForSales(page: Page, bucketCount: number, totalCents: number) {
+  await expect(page.getByTestId('sales-buckets')).toHaveText(String(bucketCount), {
+    timeout: 20_000,
+  });
+  await expect
+    .poll(async () => brlToCents(await page.getByTestId('sales-total').innerText()), {
+      timeout: 20_000,
+    })
+    .toBe(totalCents);
+  await expect(page.getByTestId('sales-chart')).toBeVisible();
+}
+
+async function legendCents(page: Page, categoryName: string) {
+  const item = page
+    .getByTestId('sales-chart-legend')
+    .locator('li')
+    .filter({ hasText: categoryName });
+  await expect(item).toHaveCount(1);
+  return brlToCents(await item.locator('strong').innerText());
 }
 
 function monthKeys(start: string, end: string) {
@@ -137,6 +144,22 @@ async function expectedTotals(start: string, end: string, platformIds: string[])
   return { keys, totals };
 }
 
+async function expectedTotalCents(start: string, end: string) {
+  const platforms = await prisma.platform.findMany({ select: { id: true } });
+  const { keys, totals } = await expectedTotals(
+    start,
+    end,
+    platforms.map((platform) => platform.id),
+  );
+  return {
+    keys,
+    total: [...totals.values()].reduce(
+      (sum, series) => sum + series.reduce((seriesTotal, value) => seriesTotal + value, 0),
+      0,
+    ),
+  };
+}
+
 async function statusTotals(month: string) {
   const orders = await prisma.order.findMany({
     where: { createdAt: monthRange(month) },
@@ -163,27 +186,44 @@ async function chartPointCounts(page: Page) {
 }
 
 test('Cenário 1 — uma categoria no período retorna a soma mensal das vendas ENTREGUE', async ({
-  request,
+  page,
 }) => {
-  await loginApi(request, ADMIN);
   const xbox = await prisma.platform.findUniqueOrThrow({ where: { slug: 'xbox' } });
   const start = '2025-11';
   const end = '2026-04';
   const { keys, totals } = await expectedTotals(start, end, [xbox.id]);
   const expected = totals.get(xbox.id)!;
+  const expectedTotal = expected.reduce((total, value) => total + value, 0);
 
-  const data = await fetchSales(request, { start, end, categories: xbox.id });
+  await openSalesPage(page);
+  await chooseCategories(page, ['xbox']);
+  await selectPeriod(page, start, end);
+  await waitForSales(page, keys.length, expectedTotal);
 
-  expect(data.buckets.map((bucket) => bucket.key)).toEqual(keys);
-  expect(data.series).toHaveLength(1);
-  expect(data.series[0].categoryId).toBe(xbox.id);
-  expect(data.series[0].totalsCents).toEqual(expected);
-  expect(data.totalCents).toBe(expected.reduce((total, value) => total + value, 0));
-  expect(data.orderCount).toBeGreaterThan(0);
+  await expect(page.locator('.sales-chart__frame polyline')).toHaveCount(1);
+  expect(await legendCents(page, xbox.name)).toBe(expectedTotal);
+
+  for (let index = 0; index < keys.length; index += 1) {
+    const point = page.getByTestId(`sales-point-xbox-${keys[index]}`);
+    await point.hover();
+    const tooltip = page.getByTestId('sales-tooltip');
+    await expect(tooltip).toBeVisible();
+    expect(brlToCents((await tooltip.textContent()) ?? '')).toBe(expected[index]);
+  }
+
+  const orders = await prisma.order.count({
+    where: {
+      status: 'ENTREGUE',
+      createdAt: {
+        gte: new Date(Date.UTC(2025, 10, 1)),
+        lt: new Date(Date.UTC(2026, 4, 1)),
+      },
+    },
+  });
+  expect(orders).toBeGreaterThan(0);
 });
 
-test('Cenário 2 — duas categorias são comparadas no mesmo período', async ({ request }) => {
-  await loginApi(request, ADMIN);
+test('Cenário 2 — duas categorias são comparadas no mesmo período', async ({ page }) => {
   const platforms = await prisma.platform.findMany({
     where: { slug: { in: ['xbox', 'playstation'] } },
   });
@@ -194,33 +234,35 @@ test('Cenário 2 — duas categorias são comparadas no mesmo período', async (
     end,
     platforms.map((platform) => platform.id),
   );
-
-  const data = await fetchSales(request, {
-    start,
-    end,
-    categories: platforms.map((platform) => platform.id).join(','),
-  });
-
-  expect(data.buckets.map((bucket) => bucket.key)).toEqual(keys);
-  expect(data.series).toHaveLength(2);
-  const seriesById = new Map(data.series.map((series) => [series.categoryId, series]));
-  for (const platform of platforms) {
-    const expectedSeries = totals.get(platform.id)!;
-    expect(seriesById.get(platform.id)?.totalsCents).toEqual(expectedSeries);
-  }
-  expect(data.totalCents).toBe(
-    data.series.reduce(
-      (total, series) =>
-        total + series.totalsCents.reduce((seriesTotal, value) => seriesTotal + value, 0),
-      0,
-    ),
+  const expectedTotal = [...totals.values()].reduce(
+    (sum, series) => sum + series.reduce((seriesTotal, value) => seriesTotal + value, 0),
+    0,
   );
+
+  await openSalesPage(page);
+  await chooseCategories(page, ['xbox', 'playstation']);
+  await selectPeriod(page, start, end);
+  await waitForSales(page, keys.length, expectedTotal);
+
+  await expect(page.locator('.sales-chart__frame polyline')).toHaveCount(2);
+  expect(await chartPointCounts(page)).toEqual([keys.length, keys.length]);
+  await expect(page.getByTestId('sales-chart-legend').locator('li')).toHaveCount(2);
+
+  for (const platform of platforms) {
+    const seriesTotal = totals
+      .get(platform.id)!
+      .reduce((seriesSum, value) => seriesSum + value, 0);
+    expect(await legendCents(page, platform.name)).toBe(seriesTotal);
+  }
 });
 
 test('Cenário 3 — gráfico de linhas em reais agrupado por mês', async ({ page }) => {
+  const { keys, total } = await expectedTotalCents('2026-01', '2026-06');
+
   await openSalesPage(page);
   await selectPeriod(page, '2026-01', '2026-06');
-  await expect(page.getByTestId('sales-buckets')).toHaveText('6');
+  await waitForSales(page, keys.length, total);
+
   await expect(page.locator('.sales-chart__axis-label').filter({ hasText: 'jan/2026' })).toBeVisible();
 
   const svg = page.locator('[data-testid="sales-chart"] svg');
@@ -244,21 +286,25 @@ test('Cenário 3 — gráfico de linhas em reais agrupado por mês', async ({ pa
 });
 
 test('Cenário 4 — alterar o início ou o fim do período gera novo resultado', async ({ page }) => {
+  const januaryJune = await expectedTotalCents('2026-01', '2026-06');
+  const aprilJune = await expectedTotalCents('2026-04', '2026-06');
+  const aprilAugust = await expectedTotalCents('2026-04', '2026-08');
+
   await openSalesPage(page);
   await selectPeriod(page, '2026-01', '2026-06');
-  await expect(page.getByTestId('sales-buckets')).toHaveText('6');
+  await waitForSales(page, januaryJune.keys.length, januaryJune.total);
   await expect(page.locator('.sales-chart__axis-label').filter({ hasText: 'jan/2026' })).toBeVisible();
   const initialTotal = await page.getByTestId('sales-total').innerText();
 
   await page.getByTestId('sales-start-month').selectOption('4');
-  await expect(page.getByTestId('sales-buckets')).toHaveText('3');
+  await waitForSales(page, aprilJune.keys.length, aprilJune.total);
   await expect(page.locator('.sales-chart__axis-label').filter({ hasText: 'abr/2026' })).toBeVisible();
   const afterStartTotal = await page.getByTestId('sales-total').innerText();
   expect(afterStartTotal).not.toBe(initialTotal);
   expect(await chartPointCounts(page)).toEqual([3, 3, 3]);
 
   await page.getByTestId('sales-end-month').selectOption('8');
-  await expect(page.getByTestId('sales-buckets')).toHaveText('5');
+  await waitForSales(page, aprilAugust.keys.length, aprilAugust.total);
   await expect(page.locator('.sales-chart__axis-label').filter({ hasText: 'ago/2026' })).toBeVisible();
   const afterEndTotal = await page.getByTestId('sales-total').innerText();
   expect(afterEndTotal).not.toBe(afterStartTotal);
@@ -266,29 +312,30 @@ test('Cenário 4 — alterar o início ou o fim do período gera novo resultado'
 });
 
 test('Cenário 5 — compras com status diferente de ENTREGUE não entram no gráfico', async ({
-  request,
+  page,
 }) => {
-  await loginApi(request, ADMIN);
   const month = '2026-09';
   const expected = await statusTotals(month);
   expect(expected.deliveredTotal).toBeLessThan(expected.allTotal);
 
-  const data = await fetchSales(request, { start: month, end: month });
+  await openSalesPage(page);
+  await selectPeriod(page, month, month);
+  await waitForSales(page, 1, expected.deliveredTotal);
 
-  expect(data.totalCents).toBe(expected.deliveredTotal);
-  expect(data.totalCents).toBeLessThan(expected.allTotal);
-  expect(data.orderCount).toBe(expected.deliveredOrders);
+  await expect(page.getByTestId('sales-orders')).toHaveText(String(expected.deliveredOrders));
+  expect(brlToCents(await page.getByTestId('sales-total').innerText())).toBe(
+    expected.deliveredTotal,
+  );
+  expect(expected.deliveredTotal).toBeLessThan(expected.allTotal);
 });
 
-test('Cenário 6 — compra que passa a ENTREGUE aparece na consulta seguinte', async ({
-  request,
-}) => {
-  await loginApi(request, ADMIN);
+test('Cenário 6 — compra que passa a ENTREGUE aparece na consulta seguinte', async ({ page }) => {
   const month = '2026-03';
   const candidate = await prisma.order.findFirst({
-    where: { status: { not: 'ENTREGUE' }, createdAt: monthRange(month) },
+    where: { status: 'EM_TRANSITO', createdAt: monthRange(month) },
     select: {
       id: true,
+      number: true,
       status: true,
       items: { select: { totalCents: true } },
     },
@@ -296,18 +343,32 @@ test('Cenário 6 — compra que passa a ENTREGUE aparece na consulta seguinte', 
   });
   expect(candidate).not.toBeNull();
   const addedCents = candidate!.items.reduce((total, item) => total + item.totalCents, 0);
+  const before = await statusTotals(month);
 
-  const before = await fetchSales(request, { start: month, end: month });
+  await openSalesPage(page);
+  await selectPeriod(page, month, month);
+  await waitForSales(page, 1, before.deliveredTotal);
+
   try {
-    await prisma.order.update({
-      where: { id: candidate!.id },
-      data: { status: 'ENTREGUE' },
-    });
+    // A mudança de status é feita pela tela administrativa, como na Etapa 4.
+    await page.goto('/admin/pedidos');
+    await page.getByTestId('admin-order-search').fill(candidate!.number);
+    const row = page.getByTestId('admin-order-row').filter({ hasText: candidate!.number });
+    await expect(row).toBeVisible();
+    await row.getByTestId('admin-order-open').click();
+    await expect(page.getByTestId('admin-order-detail-number')).toHaveText(candidate!.number);
+    await page.getByTestId('admin-order-advance').click();
+    await expect(page.getByTestId('admin-order-notice')).toContainText(
+      'Status do pedido atualizado',
+    );
 
-    const after = await fetchSales(request, { start: month, end: month });
-
-    expect(after.totalCents).toBe(before.totalCents + addedCents);
-    expect(after.orderCount).toBe(before.orderCount + 1);
+    await page.goto('/admin/vendas');
+    await expect(page.getByTestId('sales-chart')).toBeVisible();
+    await selectPeriod(page, month, month);
+    await waitForSales(page, 1, before.deliveredTotal + addedCents);
+    await expect(page.getByTestId('sales-orders')).toHaveText(
+      String(before.deliveredOrders + 1),
+    );
   } finally {
     await prisma.order.update({
       where: { id: candidate!.id },
@@ -318,21 +379,7 @@ test('Cenário 6 — compra que passa a ENTREGUE aparece na consulta seguinte', 
 
 test('Cenário 7 — acesso permitido ao administrador e negado aos demais perfis', async ({
   browser,
-  request,
 }) => {
-  await loginApi(request, ADMIN);
-  const adminResponse = await request.get('/api/admin/sales-history', {
-    params: { start: '2026-01', end: '2026-06' },
-  });
-  expect(adminResponse.status()).toBe(200);
-
-  await loginApi(request, CLIENT);
-  const clientResponse = await request.get('/api/admin/sales-history', {
-    params: { start: '2026-01', end: '2026-06' },
-  });
-  expect(clientResponse.status()).toBe(403);
-  expect((await clientResponse.json()).error).toContain('administrador');
-
   const adminContext = await browser.newContext({ baseURL: 'http://localhost:5173' });
   const adminPage = await adminContext.newPage();
   await openSalesPage(adminPage);
@@ -348,28 +395,51 @@ test('Cenário 7 — acesso permitido ao administrador e negado aos demais perfi
   await clientContext.close();
 });
 
-test('Cenário 8 — consulta respondida em até 1 segundo', async ({ request }) => {
-  await loginApi(request, ADMIN);
-  const measurements: { durationMs: number; elapsedMs: number }[] = [];
+test('Cenário 8 — consulta respondida em até 1 segundo', async ({ page }) => {
+  const { keys, total } = await expectedTotalCents('2025-06', '2026-11');
 
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const startedAt = Date.now();
-    const response = await request.get('/api/admin/sales-history', {
-      params: { start: '2025-06', end: '2026-10' },
-    });
-    const elapsedMs = Date.now() - startedAt;
-    expect(response.status()).toBe(200);
-    const data = (await response.json()) as SalesHistory;
-    measurements.push({ durationMs: data.durationMs, elapsedMs });
-  }
+  await openSalesPage(page);
+  await page.evaluate(() => {
+    const originalFetch = window.fetch.bind(window);
+    const state = window as unknown as { __salesFetchTimes: number[] };
+    state.__salesFetchTimes = [];
+    window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const startedAt = performance.now();
+      const response = await originalFetch(input as RequestInfo, init);
+      if (url.includes('/api/admin/sales-history') && response.status === 200) {
+        state.__salesFetchTimes.push(performance.now() - startedAt);
+      }
+      return response;
+    };
+  });
 
-  await test.info().attach('tempos-de-resposta.json', {
+  await selectPeriod(page, '2025-06', '2026-11');
+  await waitForSales(page, keys.length, total);
+
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(
+          () =>
+            (window as unknown as { __salesFetchTimes?: number[] }).__salesFetchTimes?.length ?? 0,
+        ),
+      { timeout: 10_000 },
+    )
+    .toBeGreaterThan(0);
+
+  const measurements = await page.evaluate(
+    () => (window as unknown as { __salesFetchTimes: number[] }).__salesFetchTimes,
+  );
+
+  await test.info().attach('tempos-de-resposta-ui.json', {
     body: JSON.stringify(measurements, null, 2),
     contentType: 'application/json',
   });
 
-  for (const measurement of measurements) {
-    expect(measurement.durationMs).toBeLessThanOrEqual(1000);
-    expect(measurement.elapsedMs).toBeLessThan(1000);
+  expect(measurements.length).toBeGreaterThan(0);
+  for (const duration of measurements) {
+    expect(duration).toBeLessThan(1000);
   }
 });

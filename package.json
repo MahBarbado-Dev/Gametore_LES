@@ -14,7 +14,8 @@
     "build": "npm run build -w api && npm run build -w web",
     "db:reset": "npm run db:reset -w api",
     "test:unit": "npm run test:unit -w api",
-    "test:e2e": "npm run db:reset && playwright test"
+    "test:e2e": "npm run db:reset && playwright test",
+    "test:demo": "npm run db:reset && playwright test --config=playwright.demo.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",

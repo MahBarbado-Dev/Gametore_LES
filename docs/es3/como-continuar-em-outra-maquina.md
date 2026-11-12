@@ -100,12 +100,13 @@ As demais contas estão no `README.md`.
 ```bash
 npm run test:unit                # 57 testes de regras, sem tocar no banco
 npx playwright install chromium  # apenas na primeira vez
-npm run test:e2e                 # 18 cenários E2E
+npm run test:e2e                 # 18 cenários E2E, headless
+npm run test:demo                # 8 cenários de vendas no navegador visível e desacelerado
 ```
 
-Resultado esperado: **57/57** testes unitários e **18/18** cenários E2E.
+Resultado esperado: **57/57** testes unitários, **18/18** cenários E2E e **8/8** no modo demonstração.
 
-Atenção: `npm run test:e2e` **recria o banco** e apaga pedidos criados manualmente. Rode os testes antes de fazer uma demonstração, não depois.
+Atenção: `npm run test:e2e` e `npm run test:demo` **recriam o banco** e apagam pedidos criados manualmente. Rode os testes antes de fazer uma demonstração, não depois.
 
 ## 6. Onde está cada entrega
 
@@ -169,4 +170,5 @@ Se você alterar um documento e precisar de um novo PDF, peça ao Qoder para reg
 [ ] npm run dev  → 5173 e 4000
 [ ] npm run test:unit  → 57/57
 [ ] npm run test:e2e   → 18/18
+[ ] npm run test:demo  → 8/8 (navegador visível)
 ```

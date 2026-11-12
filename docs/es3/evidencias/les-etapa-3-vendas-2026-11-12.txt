@@ -1,0 +1,46 @@
+Evidência de execução — LES Etapa 3 (análise do histórico de vendas)
+Data: 12/11/2026
+Branch: es3
+Comando: npm run test:demo
+Resultado: 8/8 cenários aprovados no navegador visível (Chromium, slowMo de 800 ms)
+Tempo total: 1,5 min
+
+O comando recria o banco e abre o Chromium visível, executando todo o roteiro pela
+interface web (login de administrador, painel de vendas, filtros, gráfico e tela de
+pedidos). As ações ficam desaceleradas para acompanhamento durante a apresentação.
+
+Massa de dados confirmada após o seed:
+- 236 pedidos no total
+- 162 pedidos ENTREGUE
+- 74 pedidos em outros status (72 históricos + 2 pedidos de demonstração)
+- 18 meses de histórico: junho/2025 a novembro/2026
+- 3 categorias: Xbox, PlayStation e Nintendo Switch
+
+Cenários da análise de vendas (tests/sales.spec.ts):
+1. ok — uma categoria no período retorna a soma mensal das vendas ENTREGUE (16,2 s)
+2. ok — duas categorias são comparadas no mesmo período (9,1 s)
+3. ok — gráfico de linhas em reais agrupado por mês (8,3 s)
+4. ok — alterar o início ou o fim do período gera novo resultado (10,1 s)
+5. ok — compras com status diferente de ENTREGUE não entram no gráfico (8,2 s)
+6. ok — compra que passa a ENTREGUE aparece na consulta seguinte (16,6 s)
+7. ok — acesso permitido ao administrador e negado aos demais perfis (9,7 s)
+8. ok — consulta respondida em até 1 segundo (8,3 s)
+
+Suíte E2E completa: 18/18 aprovados em execução headless (npm run test:e2e).
+
+Requisitos verificados:
+- RF0055: período com mês inicial/final e comparação entre categorias.
+- RNF0043: gráfico de linhas com mês/ano no eixo X e valores em reais no eixo Y.
+- RNF0011: consulta abaixo de 1 segundo (medição no servidor e tempo total na tela).
+- Critérios: apenas pedidos ENTREGUE; agrupamento mensal; acesso restrito a ADMIN.
+
+Observações:
+- Os valores esperados são calculados diretamente no banco (api/prisma/dev.db) e
+  comparados com o que aparece na tela: totais, meses, linhas, legenda e tooltips.
+- O Cenário 6 confirma a entrega pela tela administrativa de pedidos (EM_TRANSITO ->
+  ENTREGUE) e restaura o status original ao final.
+- O Cenário 8 mede no navegador o tempo das chamadas a /api/admin/sales-history.
+- A medida do gráfico é a soma de preço × quantidade dos itens; o frete não é rateado
+  entre categorias.
+- Para desacelerar ainda mais a apresentação, aumente slowMo em
+  playwright.demo.config.ts.

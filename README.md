@@ -295,22 +295,32 @@ O relatório HTML é gerado em `playwright-report/` (abra com `npx playwright sh
 
 ## Testes automatizados da Etapa 3
 
+### Modo demonstração (navegador visível)
+
+```bash
+npm run test:demo
+```
+
+O comando recria o banco, abre o Chromium visível e executa os 8 cenários do roteiro de vendas **pela interface web**, com as ações desaceleradas (`slowMo` de 800 ms) para acompanhar a apresentação. Duração aproximada: 2 minutos. Para desacelerar ainda mais, aumente `slowMo` em `playwright.demo.config.ts`.
+
+### Execução normal (headless)
+
 ```bash
 npx playwright test tests/sales.spec.ts
 ```
 
-Os 8 cenários do roteiro mínimo de demonstração são executados em Chromium e comparam a API com somas calculadas diretamente no banco (`api/prisma/dev.db`). O Cenário 6 altera o status de um pedido direto no banco para isolar a consulta; a transição também pode ser feita pela interface administrativa da Etapa 4.
+Nos dois modos os 8 cenários rodam no navegador, usando a interface administrativa como um usuário faria. Os valores esperados são calculados diretamente no banco (`api/prisma/dev.db`) e comparados com o que aparece na tela: totais, quantidade de meses, linhas do gráfico, legenda e tooltips. O Cenário 6 faz a transição `EM_TRANSITO` → `ENTREGUE` na tela de pedidos e restaura o status ao final.
 
 | # | Cenário | O que valida |
 | - | ------- | ------------ |
-| 1 | Uma categoria no período | Totais mensais da API iguais à soma dos itens `ENTREGUE` da categoria no banco |
-| 2 | Comparação entre categorias | Duas categorias retornam séries independentes e consistentes com o banco |
+| 1 | Uma categoria no período | Selecionar só Xbox no painel de vendas e conferir totais mensais e tooltips do gráfico contra a soma dos itens `ENTREGUE` no banco |
+| 2 | Comparação entre categorias | Marcar duas categorias e conferir duas séries independentes, legenda e valores |
 | 3 | Gráfico de linhas | Eixo X por mês/ano, eixo Y em reais, uma linha por categoria e legenda com valores |
-| 4 | Alteração do período | Mudar o mês inicial ou final altera os meses exibidos e recalcula o total |
-| 5 | Status diferente de `ENTREGUE` | Total da API corresponde somente aos pedidos entregues e é menor que o total geral |
-| 6 | Pedido que passa a `ENTREGUE` | Atualização do status aumenta o total e a contagem na consulta seguinte |
-| 7 | Controle de acesso | `ADMIN` recebe **200** e vê o gráfico; cliente recebe **403** e vê “Acesso restrito” |
-| 8 | Tempo de resposta | `durationMs` e tempo total ficam abaixo de 1 segundo nas três medições |
+| 4 | Alteração do período | Mudar o mês inicial ou final nos seletores altera os meses exibidos e recalcula o total |
+| 5 | Status diferente de `ENTREGUE` | Total exibido corresponde somente aos pedidos entregues e é menor que o total geral |
+| 6 | Pedido que passa a `ENTREGUE` | Confirmar a entrega na tela de pedidos aumenta o total e a contagem no painel de vendas |
+| 7 | Controle de acesso | `ADMIN` vê o gráfico; cliente vê “Acesso restrito” e não carrega o gráfico |
+| 8 | Tempo de resposta | As chamadas de `/api/admin/sales-history` feitas pela tela ficam abaixo de 1 segundo |
 
 ## Etapa 4 — Gestão de pedidos e trocas
 
