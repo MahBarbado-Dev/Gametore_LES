@@ -100,14 +100,14 @@ As demais contas estão no `README.md`.
 ```bash
 npm run test:unit                # 57 testes de regras, sem tocar no banco
 npx playwright install chromium  # apenas na primeira vez
-npm run test:e2e                 # 18 cenários E2E, headless
-npm run test:demo                # 8 cenários de vendas no UI mode (janela lateral com passos e checks)
-npm run test:demo:browser        # 8 cenários de vendas no Chromium visível e desacelerado
+npm run test:e2e                 # 17 cenários E2E, headless
+npm run test:demo                # 7 cenários de vendas no UI mode (janela lateral com passos e checks)
+npm run test:demo:browser        # 7 cenários de vendas no Chromium visível, em tela cheia e desacelerado
 ```
 
-Resultado esperado: **57/57** testes unitários, **18/18** cenários E2E e **8/8** nos modos de demonstração.
+Resultado esperado: **57/57** testes unitários, **17/17** cenários E2E e **7/7** nos modos de demonstração.
 
-No `test:demo` (UI mode), clique no **triângulo ▶ (Run all)** para iniciar; a lista à esquerda mostra o check de cada etapa e o painel central mostra a tela a cada passo. No `test:demo:browser`, o navegador abre sozinho e roda desacelerado, com o gráfico sempre na área visível.
+No `test:demo` (UI mode), clique no **triângulo ▶ (Run all)** para iniciar; a lista à esquerda mostra o check de cada etapa e o painel central mostra a tela a cada passo. No `test:demo:browser`, o navegador abre sozinho **em tela cheia** (janela maximizada) e roda desacelerado, com o gráfico sempre na área visível.
 
 Atenção: `npm run test:e2e`, `npm run test:demo` e `npm run test:demo:browser` **recriam o banco** e apagam pedidos criados manualmente. Rode os testes antes de fazer uma demonstração, não depois.
 
@@ -172,7 +172,7 @@ Se você alterar um documento e precisar de um novo PDF, peça ao Qoder para reg
 [ ] npm run db:reset
 [ ] npm run dev  → 5173 e 4000
 [ ] npm run test:unit  → 57/57
-[ ] npm run test:e2e          → 18/18
-[ ] npm run test:demo         → 8/8 (UI mode, passos e checks)
-[ ] npm run test:demo:browser → 8/8 (navegador visível)
+[ ] npm run test:e2e          → 17/17
+[ ] npm run test:demo         → 7/7 (UI mode, passos e checks)
+[ ] npm run test:demo:browser → 7/7 (navegador visível, tela cheia)
 ```

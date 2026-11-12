@@ -5,10 +5,10 @@ Branch: es3
 Comandos de demonstração:
 - npm run test:demo          -> Playwright UI mode (janela lateral com a lista dos
                                 cenários, o check de cada etapa e o time travel da tela)
-- npm run test:demo:browser  -> Chromium visível e desacelerado
+- npm run test:demo:browser  -> Chromium visível, em tela cheia e desacelerado
 
-Resultado: 8/8 cenários aprovados nos dois modos.
-Tempo total (navegador visível): 3,9 min.
+Resultado: 7/7 cenários aprovados nos dois modos.
+Tempo total (navegador visível, tela cheia): 3,4 min.
 
 Ritmo e visibilidade (correções desta entrega):
 - slowMo de 1500 ms por ação + pausas de apresentação após login, consultas,
@@ -16,10 +16,15 @@ Ritmo e visibilidade (correções desta entrega):
 - O gráfico é rolado para a área visível a cada consulta (scrollIntoView) e recebe
   um realce rápido (animação sales-refresh) para evidenciar que refletiu a mudança
   de período ou de categoria; os indicadores também piscam ao atualizar.
-- Viewport de demonstração 1440x900 para o gráfico caber na tela.
+- Janela de demonstração maximizada (tela cheia): no projeto do Playwright o
+  viewport fica null e o deviceScaleFactor fica undefined, e o Chromium abre com
+  --start-maximized; a página usa o tamanho real da janela, garantindo que o
+  gráfico caiba na tela. Verificado: a janela abre maximizada (dimensão externa
+  igual à área útil da tela). O deviceScaleFactor precisa ser undefined porque o
+  Playwright não aceita deviceScaleFactor com viewport null.
 - No UI mode o navegador roda headless por dentro; o painel mostra os passos e os
   snapshots da tela (verificado: UI servida em /trace/uiMode.html, título
-  "Playwright Test"). Para ver o navegador real, usar test:demo:browser.
+  "Playwright Test"). Para ver o navegador real em tela cheia, usar test:demo:browser.
 
 Massa de dados confirmada após o seed:
 - 236 pedidos no total
@@ -28,23 +33,26 @@ Massa de dados confirmada após o seed:
 - 18 meses de histórico: junho/2025 a novembro/2026
 - 3 categorias: Xbox, PlayStation e Nintendo Switch
 
-Cenários da análise de vendas (tests/sales.spec.ts), tempos do navegador visível:
-1. ok — uma categoria no período retorna a soma mensal das vendas ENTREGUE (42,9 s)
-2. ok — duas categorias são comparadas no mesmo período (23,1 s)
-3. ok — gráfico de linhas em reais agrupado por mês (21,5 s)
-4. ok — alterar o início ou o fim do período gera novo resultado (32,1 s)
-5. ok — compras com status diferente de ENTREGUE não entram no gráfico (21,5 s)
-6. ok — compra que passa a ENTREGUE aparece na consulta seguinte (41,0 s)
-7. ok — acesso permitido ao administrador e negado aos demais perfis (24,3 s)
-8. ok — consulta respondida em até 1 segundo (21,4 s)
+Cenários da análise de vendas (tests/sales.spec.ts), tempos do navegador visível
+em tela cheia (7 cenários; o antigo cenário de comparação entre duas categorias
+foi removido por redundância com o gráfico de linhas):
+1. ok — uma categoria no período retorna a soma mensal das vendas ENTREGUE (39,9 s)
+2. ok — gráfico de linhas em reais agrupado por mês (21,6 s)
+3. ok — alterar o início ou o fim do período gera novo resultado (31,5 s)
+4. ok — compras com status diferente de ENTREGUE não entram no gráfico (21,5 s)
+5. ok — compra que passa a ENTREGUE aparece na consulta seguinte (40,9 s)
+6. ok — acesso permitido ao administrador e negado aos demais perfis (24,1 s)
+7. ok — consulta respondida em até 1 segundo (21,6 s)
 
 Validação adicional:
-- tests/sales.spec.ts headless (sem pausas): 8/8 em 1,1 min.
-- Suíte E2E completa: 18/18 aprovados (npm run test:e2e).
-- Build de api e web sem erros (npm run build).
+- Suíte E2E completa (headless, sem pausas): 17/17 aprovados em 2,0 min
+  (npm run test:e2e), incluindo os 7 cenários de vendas.
+- Build de api e web sem erros (npm run build): tsc da API e vite build do web
+  concluídos (69 módulos, sem falhas).
 
 Requisitos verificados:
-- RF0055: período com mês inicial/final e comparação entre categorias.
+- RF0055: período com mês inicial/final e comparação entre categorias (o gráfico
+  de linhas exibe uma série por categoria — Xbox, PlayStation e Nintendo Switch).
 - RNF0043: gráfico de linhas com mês/ano no eixo X e valores em reais no eixo Y.
 - RNF0011: consulta abaixo de 1 segundo (medição no servidor e tempo total na tela).
 - Critérios: apenas pedidos ENTREGUE; agrupamento mensal; acesso restrito a ADMIN.
@@ -52,9 +60,9 @@ Requisitos verificados:
 Observações:
 - Os valores esperados são calculados diretamente no banco (api/prisma/dev.db) e
   comparados com o que aparece na tela: totais, meses, linhas, legenda e tooltips.
-- O Cenário 6 confirma a entrega pela tela administrativa de pedidos (EM_TRANSITO ->
+- O Cenário 5 confirma a entrega pela tela administrativa de pedidos (EM_TRANSITO ->
   ENTREGUE) e restaura o status original ao final.
-- O Cenário 8 mede no navegador o tempo das chamadas a /api/admin/sales-history.
+- O Cenário 7 mede no navegador o tempo das chamadas a /api/admin/sales-history.
 - A medida do gráfico é a soma de preço × quantidade dos itens; o frete não é rateado
   entre categorias.
 - As pausas de apresentação só existem nos modos de demonstração (metadata.demo);

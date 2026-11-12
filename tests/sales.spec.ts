@@ -248,40 +248,7 @@ test('Cenário 1 — uma categoria no período retorna a soma mensal das vendas 
   expect(orders).toBeGreaterThan(0);
 });
 
-test('Cenário 2 — duas categorias são comparadas no mesmo período', async ({ page }) => {
-  const platforms = await prisma.platform.findMany({
-    where: { slug: { in: ['xbox', 'playstation'] } },
-  });
-  const start = '2026-01';
-  const end = '2026-06';
-  const { keys, totals } = await expectedTotals(
-    start,
-    end,
-    platforms.map((platform) => platform.id),
-  );
-  const expectedTotal = [...totals.values()].reduce(
-    (sum, series) => sum + series.reduce((seriesTotal, value) => seriesTotal + value, 0),
-    0,
-  );
-
-  await openSalesPage(page);
-  await chooseCategories(page, ['xbox', 'playstation']);
-  await selectPeriod(page, start, end);
-  await waitForSales(page, keys.length, expectedTotal);
-
-  await expect(page.locator('.sales-chart__frame polyline')).toHaveCount(2);
-  expect(await chartPointCounts(page)).toEqual([keys.length, keys.length]);
-  await expect(page.getByTestId('sales-chart-legend').locator('li')).toHaveCount(2);
-
-  for (const platform of platforms) {
-    const seriesTotal = totals
-      .get(platform.id)!
-      .reduce((seriesSum, value) => seriesSum + value, 0);
-    expect(await legendCents(page, platform.name)).toBe(seriesTotal);
-  }
-});
-
-test('Cenário 3 — gráfico de linhas em reais agrupado por mês', async ({ page }) => {
+test('Cenário 2 — gráfico de linhas em reais agrupado por mês', async ({ page }) => {
   const { keys, total } = await expectedTotalCents('2026-01', '2026-06');
 
   await openSalesPage(page);
@@ -310,7 +277,7 @@ test('Cenário 3 — gráfico de linhas em reais agrupado por mês', async ({ pa
   }
 });
 
-test('Cenário 4 — alterar o início ou o fim do período gera novo resultado', async ({ page }) => {
+test('Cenário 3 — alterar o início ou o fim do período gera novo resultado', async ({ page }) => {
   const januaryJune = await expectedTotalCents('2026-01', '2026-06');
   const aprilJune = await expectedTotalCents('2026-04', '2026-06');
   const aprilAugust = await expectedTotalCents('2026-04', '2026-08');
@@ -336,7 +303,7 @@ test('Cenário 4 — alterar o início ou o fim do período gera novo resultado'
   expect(await chartPointCounts(page)).toEqual([5, 5, 5]);
 });
 
-test('Cenário 5 — compras com status diferente de ENTREGUE não entram no gráfico', async ({
+test('Cenário 4 — compras com status diferente de ENTREGUE não entram no gráfico', async ({
   page,
 }) => {
   const month = '2026-09';
@@ -354,7 +321,7 @@ test('Cenário 5 — compras com status diferente de ENTREGUE não entram no gr�
   expect(expected.deliveredTotal).toBeLessThan(expected.allTotal);
 });
 
-test('Cenário 6 — compra que passa a ENTREGUE aparece na consulta seguinte', async ({ page }) => {
+test('Cenário 5 — compra que passa a ENTREGUE aparece na consulta seguinte', async ({ page }) => {
   const month = '2026-03';
   const candidate = await prisma.order.findFirst({
     where: { status: 'EM_TRANSITO', createdAt: monthRange(month) },
@@ -403,7 +370,7 @@ test('Cenário 6 — compra que passa a ENTREGUE aparece na consulta seguinte', 
   }
 });
 
-test('Cenário 7 — acesso permitido ao administrador e negado aos demais perfis', async ({
+test('Cenário 6 — acesso permitido ao administrador e negado aos demais perfis', async ({
   browser,
 }) => {
   const adminContext = await browser.newContext({ baseURL: 'http://localhost:5173' });
@@ -423,7 +390,7 @@ test('Cenário 7 — acesso permitido ao administrador e negado aos demais perfi
   await clientContext.close();
 });
 
-test('Cenário 8 — consulta respondida em até 1 segundo', async ({ page }) => {
+test('Cenário 7 — consulta respondida em até 1 segundo', async ({ page }) => {
   const { keys, total } = await expectedTotalCents('2025-06', '2026-11');
 
   await openSalesPage(page);

@@ -17,7 +17,7 @@ O domínio foi adaptado da DRS de livraria para uma loja de jogos: livros → jo
 
 - **API:** Node.js 24, TypeScript, Express 5, Prisma 6 + SQLite
 - **Web:** React 19, Vite 7, React Router 7
-- **Testes:** Playwright (18 cenários E2E) e Node Test Runner (57 testes unitários)
+- **Testes:** Playwright (17 cenários E2E) e Node Test Runner (57 testes unitários)
 - Valores monetários em **centavos** (`Int`) para evitar erros de arredondamento
 - Autenticação com JWT em cookie `httpOnly`
 - Senhas com bcrypt; cartão persistido apenas com bandeira, nome impresso e últimos 4 dígitos (número completo e CVV não são gravados)
@@ -96,7 +96,7 @@ A API sobe em `http://localhost:4000` e o site em **http://localhost:5173**. Agu
 ```bash
 npx playwright install chromium   # baixa o navegador, apenas na primeira vez
 npm run test:unit                 # 57 testes de regras, sem tocar no banco
-npm run test:e2e                  # recria o banco e executa os 18 cenários
+npm run test:e2e                  # recria o banco e executa os 17 cenários
 ```
 
 Atenção: `npm run test:e2e` **recria o banco**, apagando pedidos e dados criados manualmente.
@@ -257,7 +257,7 @@ O cliente demo (`cliente@demo.com`) **permanece sem pedidos no seed** para prese
 
 ### Observação sobre testes
 
-A Etapa 3 adiciona **8 testes automatizados** em `tests/sales.spec.ts`, um para cada cenário do roteiro mínimo de demonstração. A Fase 3 de Engenharia de Software III acrescenta 3 testes de API em `tests/api.spec.ts`; a suíte completa fica em **18/18**.
+A Etapa 3 adiciona **7 testes automatizados** em `tests/sales.spec.ts`, cobrindo o roteiro mínimo de demonstração (o antigo cenário de comparação entre duas categorias foi removido por redundância com o gráfico de linhas). A Fase 3 de Engenharia de Software III acrescenta 3 testes de API em `tests/api.spec.ts`; a suíte completa fica em **17/17**.
 
 ### Fora do escopo desta atividade
 
@@ -279,7 +279,7 @@ Executa 57 testes com o test runner nativo do Node.js, sem recriar o banco: 31 d
 npm run test:e2e
 ```
 
-O comando **recria o banco** (`db:reset`) e executa os **18 cenários** em Chromium via Playwright: 7 da Etapa 1, 8 da Etapa 3 e 3 de regressão de API (autenticação, carrinho e transições de status). Os cenários da Etapa 1 usam a interface real; os da Etapa 3 combinam API, banco e interface.
+O comando **recria o banco** (`db:reset`) e executa os **17 cenários** em Chromium via Playwright: 7 da Etapa 1, 7 da Etapa 3 e 3 de regressão de API (autenticação, carrinho e transições de status). Os cenários da Etapa 1 usam a interface real; os da Etapa 3 combinam API, banco e interface.
 
 | # | Cenário | O que valida |
 | - | ------- | ------------ |
@@ -301,17 +301,17 @@ O relatório HTML é gerado em `playwright-report/` (abra com `npx playwright sh
 npm run test:demo
 ```
 
-Recria o banco e abre a **janela do Playwright UI mode**: à esquerda fica a lista dos 8 cenários com o **check de cada etapa** que rodou; ao centro, a linha do tempo com o "time travel" mostra a tela a cada passo (clique em uma ação para ver o antes/depois). Para iniciar, clique no **triângulo ▶ (Run all)** no topo da lista. As ações ficam desaceleradas (`slowMo` de 1500 ms) e há pausas de apresentação após cada consulta, com o gráfico rolado para a área visível e um realce rápido mostrando que ele refletiu a mudança de período/categoria.
+Recria o banco e abre a **janela do Playwright UI mode**: à esquerda fica a lista dos 7 cenários com o **check de cada etapa** que rodou; ao centro, a linha do tempo com o "time travel" mostra a tela a cada passo (clique em uma ação para ver o antes/depois). Para iniciar, clique no **triângulo ▶ (Run all)** no topo da lista. As ações ficam desaceleradas (`slowMo` de 1500 ms) e há pausas de apresentação após cada consulta, com o gráfico rolado para a área visível e um realce rápido mostrando que ele refletiu a mudança de período/categoria.
 
 > No UI mode o navegador roda em modo headless por dentro; o que você vê é o painel com os passos e os snapshots da tela. Para ver o navegador de verdade, use o comando abaixo.
 
-### Modo demonstração — navegador visível e desacelerado
+### Modo demonstração — navegador visível, em tela cheia e desacelerado
 
 ```bash
 npm run test:demo:browser
 ```
 
-Recria o banco e abre o **Chromium visível**, percorrendo os 8 cenários pela interface web com `slowMo` de 1500 ms e pausas de apresentação. O gráfico é rolado para a área visível a cada mudança e pisca rapidamente para evidenciar a atualização. Duração aproximada: 3 a 4 minutos. Para ajustar o ritmo, altere `slowMo` e as pausas em `playwright.demo.config.ts` / `tests/sales.spec.ts`.
+Recria o banco e abre o **Chromium visível em tela cheia** (janela maximizada, `--start-maximized` com viewport livre), percorrendo os 7 cenários pela interface web com `slowMo` de 1500 ms e pausas de apresentação. O gráfico é rolado para a área visível a cada mudança e pisca rapidamente para evidenciar a atualização. Duração aproximada: 3 a 4 minutos. Para ajustar o ritmo, altere `slowMo` e as pausas em `playwright.demo.config.ts` / `tests/sales.spec.ts`.
 
 ### Execução normal (headless, rápida)
 
@@ -319,18 +319,17 @@ Recria o banco e abre o **Chromium visível**, percorrendo os 8 cenários pela i
 npx playwright test tests/sales.spec.ts
 ```
 
-Nos três modos os 8 cenários rodam no navegador, usando a interface administrativa como um usuário faria. Os valores esperados são calculados diretamente no banco (`api/prisma/dev.db`) e comparados com o que aparece na tela: totais, quantidade de meses, linhas do gráfico, legenda e tooltips. O Cenário 6 faz a transição `EM_TRANSITO` → `ENTREGUE` na tela de pedidos e restaura o status ao final. As pausas de apresentação só existem nos modos de demonstração.
+Nos três modos os 7 cenários rodam no navegador, usando a interface administrativa como um usuário faria. Os valores esperados são calculados diretamente no banco (`api/prisma/dev.db`) e comparados com o que aparece na tela: totais, quantidade de meses, linhas do gráfico, legenda e tooltips. O Cenário 5 faz a transição `EM_TRANSITO` → `ENTREGUE` na tela de pedidos e restaura o status ao final. As pausas de apresentação só existem nos modos de demonstração.
 
 | # | Cenário | O que valida |
 | - | ------- | ------------ |
 | 1 | Uma categoria no período | Selecionar só Xbox no painel de vendas e conferir totais mensais e tooltips do gráfico contra a soma dos itens `ENTREGUE` no banco |
-| 2 | Comparação entre categorias | Marcar duas categorias e conferir duas séries independentes, legenda e valores |
-| 3 | Gráfico de linhas | Eixo X por mês/ano, eixo Y em reais, uma linha por categoria e legenda com valores |
-| 4 | Alteração do período | Mudar o mês inicial ou final nos seletores altera os meses exibidos e recalcula o total |
-| 5 | Status diferente de `ENTREGUE` | Total exibido corresponde somente aos pedidos entregues e é menor que o total geral |
-| 6 | Pedido que passa a `ENTREGUE` | Confirmar a entrega na tela de pedidos aumenta o total e a contagem no painel de vendas |
-| 7 | Controle de acesso | `ADMIN` vê o gráfico; cliente vê “Acesso restrito” e não carrega o gráfico |
-| 8 | Tempo de resposta | As chamadas de `/api/admin/sales-history` feitas pela tela ficam abaixo de 1 segundo |
+| 2 | Gráfico de linhas | Eixo X por mês/ano, eixo Y em reais, uma linha por categoria e legenda com valores |
+| 3 | Alteração do período | Mudar o mês inicial ou final nos seletores altera os meses exibidos e recalcula o total |
+| 4 | Status diferente de `ENTREGUE` | Total exibido corresponde somente aos pedidos entregues e é menor que o total geral |
+| 5 | Pedido que passa a `ENTREGUE` | Confirmar a entrega na tela de pedidos aumenta o total e a contagem no painel de vendas |
+| 6 | Controle de acesso | `ADMIN` vê o gráfico; cliente vê “Acesso restrito” e não carrega o gráfico |
+| 7 | Tempo de resposta | As chamadas de `/api/admin/sales-history` feitas pela tela ficam abaixo de 1 segundo |
 
 ## Etapa 4 — Gestão de pedidos e trocas
 
@@ -379,7 +378,7 @@ O seed cria dois pedidos `EM_ABERTO` (Ana e Carla) e três trocas em andamento: 
 
 ### Observação sobre testes
 
-A Etapa 4 **não adiciona novos testes automatizados**, conforme orientação da disciplina. A suíte existente (7 cenários da Etapa 1 + 8 da Etapa 3) é mantida como regressão.
+A Etapa 4 **não adiciona novos testes automatizados**, conforme orientação da disciplina. A suíte existente (7 cenários da Etapa 1 + 7 da Etapa 3) é mantida como regressão.
 
 ## Etapa 5 — Chatbot com IA (RNF0044)
 
@@ -468,7 +467,7 @@ O seed cria **16 conversas avaliadas** (8 da Ana, 8 da Carla; 12 úteis e 4 não
 
 ### Observação sobre testes
 
-A Etapa 5 **não adiciona novos testes automatizados**, conforme orientação da disciplina. A suíte existente (7 cenários da Etapa 1 + 8 da Etapa 3) é mantida como regressão. A integração foi validada manualmente no navegador e com um servidor Gemini simulado, sem consumir cota real.
+A Etapa 5 **não adiciona novos testes automatizados**, conforme orientação da disciplina. A suíte existente (7 cenários da Etapa 1 + 7 da Etapa 3) é mantida como regressão. A integração foi validada manualmente no navegador e com um servidor Gemini simulado, sem consumir cota real.
 
 ### Fora do escopo desta atividade
 
