@@ -1,0 +1,34 @@
+// Só pedidos ENTREGUE entram no histórico de vendas
+const orders = await prisma.order.findMany({
+  where: {
+    status: 'ENTREGUE',
+    createdAt: { gte: startDate, lt: endExclusive },
+  },
+  select: {
+    id: true,
+    createdAt: true,
+    items: {
+      select: {
+        totalCents: true,
+        product: { select: { platformId: true } },
+      },
+    },
+  },
+});
+
+for (const order of orders) {
+  const key = monthKey(
+    order.createdAt.getUTCFullYear(),
+    order.createdAt.getUTCMonth(),
+  );
+  const index = bucketIndexByKey.get(key);
+  if (index === undefined) continue;
+
+  for (const item of order.items) {
+    const totals = totalsByPlatform.get(item.product.platformId);
+    if (!totals) continue;
+    totals[index] += item.totalCents;
+    totalCents += item.totalCents;
+    ordersWithSales.add(order.id);
+  }
+}

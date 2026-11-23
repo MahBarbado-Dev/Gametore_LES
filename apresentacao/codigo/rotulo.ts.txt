@@ -1,0 +1,14 @@
+// Preferência implícita: recompra >= mediana do cliente é exemplo positivo
+const quantities = [...quantityByProduct.values()].sort((a, b) => a - b);
+const median = quantities.length % 2 === 1
+  ? quantities[Math.floor(quantities.length / 2)]
+  : (quantities[quantities.length / 2 - 1]
+     + quantities[quantities.length / 2]) / 2;
+
+for (const product of context.products) {
+  const quantity = quantityByProduct.get(product.id) ?? 0;
+  samples.push({
+    features: featuresFor(stats, product, context),
+    label: quantity > 0 && quantity >= median ? 1 : 0,
+  });
+}

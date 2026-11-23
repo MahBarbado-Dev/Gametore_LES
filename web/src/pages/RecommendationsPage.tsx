@@ -19,6 +19,10 @@ const STARTER_PROMPTS = [
   'Qual opção mais barata combina comigo?',
 ];
 
+// Elementos técnicos (tag "Modelo vN", "Perfil derivado" e "Modelo treinado")
+// permanecem no código, apenas ocultos da interface. Troque para true para exibi-los novamente.
+const SHOW_TECHNICAL_PANELS = false;
+
 const FEATURE_LABELS: Record<string, string> = {
   platformAffinity: 'Afinidade com plataforma',
   genreAffinity: 'Afinidade com gênero',
@@ -267,7 +271,9 @@ export function RecommendationsPage() {
           </p>
         </div>
         <div className="ai-heading-actions">
-          {model && <span className="tag tag--blue">Modelo v{model.version}</span>}
+          {SHOW_TECHNICAL_PANELS && model && (
+            <span className="tag tag--blue">Modelo v{model.version}</span>
+          )}
           <button type="button" className="btn btn--ghost btn--sm" onClick={handleNewConversation}>
             Nova conversa
           </button>
@@ -468,134 +474,138 @@ export function RecommendationsPage() {
             </div>
           </div>
 
-          <div className="panel" data-testid="ai-profile">
-            <div className="panel__header">
-              <div>
-                <h2>Perfil derivado</h2>
-                <p className="muted small">Calculado apenas com compras e avaliações do chat.</p>
-              </div>
-            </div>
-            {profile ? (
-              <>
-                <div className="ai-stats">
+          {SHOW_TECHNICAL_PANELS && (
+            <>
+              <div className="panel" data-testid="ai-profile">
+                <div className="panel__header">
                   <div>
-                    <strong>{profile.orders}</strong>
-                    <span>pedidos</span>
-                  </div>
-                  <div>
-                    <strong>{profile.items}</strong>
-                    <span>itens</span>
-                  </div>
-                  <div>
-                    <strong>{formatBRL(profile.avgPriceCents)}</strong>
-                    <span>ticket médio</span>
+                    <h2>Perfil derivado</h2>
+                    <p className="muted small">Calculado apenas com compras e avaliações do chat.</p>
                   </div>
                 </div>
-                <p className="ai-profile-label">Plataformas</p>
-                <div className="ai-chips">
-                  {profile.platforms.map((item) => (
-                    <span className="tag tag--blue" key={item.name}>
-                      {item.name} · {item.count}
-                    </span>
-                  ))}
-                </div>
-                <p className="ai-profile-label">Gêneros</p>
-                <div className="ai-chips">
-                  {profile.genres.slice(0, 6).map((item) => (
-                    <span className="tag" key={item.name}>
-                      {item.name} · {item.count}
-                    </span>
-                  ))}
-                </div>
-                <p className="ai-profile-label">Avaliações no chat</p>
-                <div className="ai-chips">
-                  <span className="tag tag--green">{profile.feedback.useful} úteis</span>
-                  <span className="tag tag--red">{profile.feedback.notUseful} não úteis</span>
-                </div>
-                {profile.topTitles.length > 0 && (
+                {profile ? (
                   <>
-                    <p className="ai-profile-label">Últimas compras</p>
-                    <ul className="plain-list">
-                      {profile.topTitles.map((title) => (
-                        <li key={title}>{title}</li>
+                    <div className="ai-stats">
+                      <div>
+                        <strong>{profile.orders}</strong>
+                        <span>pedidos</span>
+                      </div>
+                      <div>
+                        <strong>{profile.items}</strong>
+                        <span>itens</span>
+                      </div>
+                      <div>
+                        <strong>{formatBRL(profile.avgPriceCents)}</strong>
+                        <span>ticket médio</span>
+                      </div>
+                    </div>
+                    <p className="ai-profile-label">Plataformas</p>
+                    <div className="ai-chips">
+                      {profile.platforms.map((item) => (
+                        <span className="tag tag--blue" key={item.name}>
+                          {item.name} · {item.count}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="ai-profile-label">Gêneros</p>
+                    <div className="ai-chips">
+                      {profile.genres.slice(0, 6).map((item) => (
+                        <span className="tag" key={item.name}>
+                          {item.name} · {item.count}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="ai-profile-label">Avaliações no chat</p>
+                    <div className="ai-chips">
+                      <span className="tag tag--green">{profile.feedback.useful} úteis</span>
+                      <span className="tag tag--red">{profile.feedback.notUseful} não úteis</span>
+                    </div>
+                    {profile.topTitles.length > 0 && (
+                      <>
+                        <p className="ai-profile-label">Últimas compras</p>
+                        <ul className="plain-list">
+                          {profile.topTitles.map((title) => (
+                            <li key={title}>{title}</li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <p className="muted small">Carregando perfil…</p>
+                )}
+              </div>
+
+              <div className="panel" data-testid="ai-model">
+                <div className="panel__header">
+                  <div>
+                    <h2>Modelo treinado</h2>
+                    <p className="muted small">Regressão logística local com 8 atributos.</p>
+                  </div>
+                </div>
+                {model ? (
+                  <>
+                    <div className="ai-stats">
+                      <div>
+                        <strong>v{model.version}</strong>
+                        <span>versão</span>
+                      </div>
+                      <div>
+                        <strong>{model.samples}</strong>
+                        <span>amostras</span>
+                      </div>
+                      <div>
+                        <strong>{percent(model.accuracy)}</strong>
+                        <span>acurácia</span>
+                      </div>
+                      <div>
+                        <strong>{model.auc.toFixed(2)}</strong>
+                        <span>AUC</span>
+                      </div>
+                    </div>
+                    <p className="muted small">
+                      Treinado em {formatDate(model.trainedAt)} com {model.ordersUsed} pedidos e{' '}
+                      {model.feedbackUsed} avaliações. {model.positives} exemplos positivos.
+                    </p>
+                    <p className="ai-profile-label">Pesos mais relevantes</p>
+                    <ul className="ai-weights">
+                      {topWeights.map((item) => (
+                        <li key={item.name}>
+                          <span>{FEATURE_LABELS[item.name] ?? item.name}</span>
+                          <div className="ai-weight-bar">
+                            <span
+                              style={{
+                                width: `${Math.min(100, Math.abs(item.value) * 8)}%`,
+                                background: item.value >= 0 ? '#38bdf8' : '#fb7185',
+                              }}
+                            />
+                          </div>
+                          <strong>{item.value.toFixed(2)}</strong>
+                        </li>
                       ))}
                     </ul>
+                    {(model.pendingOrders > 0 || model.pendingFeedback > 0) && (
+                      <p className="alert alert--warning">
+                        {model.pendingOrders} pedidos e {model.pendingFeedback} avaliações aguardam novo
+                        treinamento automático.
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--block"
+                      onClick={handleRetrain}
+                      disabled={retraining}
+                      data-testid="ai-retrain"
+                    >
+                      {retraining ? 'Treinando…' : 'Retreinar agora'}
+                    </button>
                   </>
+                ) : (
+                  <p className="muted small">Carregando modelo…</p>
                 )}
-              </>
-            ) : (
-              <p className="muted small">Carregando perfil…</p>
-            )}
-          </div>
-
-          <div className="panel" data-testid="ai-model">
-            <div className="panel__header">
-              <div>
-                <h2>Modelo treinado</h2>
-                <p className="muted small">Regressão logística local com 8 atributos.</p>
               </div>
-            </div>
-            {model ? (
-              <>
-                <div className="ai-stats">
-                  <div>
-                    <strong>v{model.version}</strong>
-                    <span>versão</span>
-                  </div>
-                  <div>
-                    <strong>{model.samples}</strong>
-                    <span>amostras</span>
-                  </div>
-                  <div>
-                    <strong>{percent(model.accuracy)}</strong>
-                    <span>acurácia</span>
-                  </div>
-                  <div>
-                    <strong>{model.auc.toFixed(2)}</strong>
-                    <span>AUC</span>
-                  </div>
-                </div>
-                <p className="muted small">
-                  Treinado em {formatDate(model.trainedAt)} com {model.ordersUsed} pedidos e{' '}
-                  {model.feedbackUsed} avaliações. {model.positives} exemplos positivos.
-                </p>
-                <p className="ai-profile-label">Pesos mais relevantes</p>
-                <ul className="ai-weights">
-                  {topWeights.map((item) => (
-                    <li key={item.name}>
-                      <span>{FEATURE_LABELS[item.name] ?? item.name}</span>
-                      <div className="ai-weight-bar">
-                        <span
-                          style={{
-                            width: `${Math.min(100, Math.abs(item.value) * 8)}%`,
-                            background: item.value >= 0 ? '#38bdf8' : '#fb7185',
-                          }}
-                        />
-                      </div>
-                      <strong>{item.value.toFixed(2)}</strong>
-                    </li>
-                  ))}
-                </ul>
-                {(model.pendingOrders > 0 || model.pendingFeedback > 0) && (
-                  <p className="alert alert--warning">
-                    {model.pendingOrders} pedidos e {model.pendingFeedback} avaliações aguardam novo
-                    treinamento automático.
-                  </p>
-                )}
-                <button
-                  type="button"
-                  className="btn btn--ghost btn--block"
-                  onClick={handleRetrain}
-                  disabled={retraining}
-                  data-testid="ai-retrain"
-                >
-                  {retraining ? 'Treinando…' : 'Retreinar agora'}
-                </button>
-              </>
-            ) : (
-              <p className="muted small">Carregando modelo…</p>
-            )}
-          </div>
+            </>
+          )}
         </aside>
       </div>
     </section>

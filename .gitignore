@@ -8,3 +8,6 @@ dist/
 playwright-report/
 test-results/
 *.log
+
+# Exportações de QA da apresentação (geradas por _export_ppt.ps1)
+apresentacao/_render/

@@ -1,0 +1,18 @@
+// Strategy (GoF): cada região é uma estratégia de frete intercambiável
+export const PER_ITEM_CENTS = 250;
+
+export abstract class RegionShippingStrategy implements ShippingStrategy {
+  abstract readonly regionName: string;
+  abstract readonly baseCents: number;
+
+  calculate(itemCount: number): number {
+    if (!Number.isInteger(itemCount) || itemCount < 0)
+      throw new Error(`Quantidade de itens inválida: ${itemCount}`);
+    return this.baseCents + PER_ITEM_CENTS * itemCount;
+  }
+}
+
+export class SoutheastShippingStrategy extends RegionShippingStrategy {
+  readonly regionName = 'Sudeste';
+  readonly baseCents = 990;
+}

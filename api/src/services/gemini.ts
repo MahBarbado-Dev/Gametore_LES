@@ -4,6 +4,8 @@ import { ApiError } from '../errors';
 export type ChatTurn = { role: 'user' | 'model'; text: string };
 
 const FALLBACK_MODELS = [
+  'gemini-3-flash-preview',
+  'gemini-3.1-flash-lite',
   'gemini-3.5-flash',
   'gemini-3.6-flash',
   'gemini-3.7-flash',
@@ -45,10 +47,13 @@ export async function generateText(system: string, turns: ChatTurn[]): Promise<{
           contents: turns.map((turn) => ({ role: turn.role, parts: [{ text: turn.text }] })),
           generationConfig: { temperature: 0.7, topP: 0.9, maxOutputTokens: 2048 },
         }),
-        signal: AbortSignal.timeout(60_000),
+        signal: AbortSignal.timeout(30_000),
       });
     } catch {
-      throw new ApiError(502, 'Não foi possível contatar o serviço de IA. Tente novamente.');
+      // Falha de rede ou tempo esgotado em um modelo não deve abortar a cadeia:
+      // registra e tenta o próximo candidato antes de desistir.
+      lastError = new ApiError(502, `Não foi possível contatar o serviço de IA (${model}).`);
+      continue;
     }
 
     const payload = (await response.json().catch(() => null)) as GeminiPayload | null;

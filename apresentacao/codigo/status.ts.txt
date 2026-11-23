@@ -1,0 +1,15 @@
+const ORDER_TRANSITIONS: Record<string, string[]> = {
+  EM_ABERTO: ['PAGAMENTO_REALIZADO'],
+  PAGAMENTO_REALIZADO: ['EM_TRANSITO'],
+  EM_TRANSITO: ['ENTREGUE'],
+  ENTREGUE: [],
+  CANCELADO: [],
+};
+
+export function assertOrderTransition(current: string, next: string) {
+  const allowed = ORDER_TRANSITIONS[current] ?? [];
+  if (!allowed.includes(next)) {
+    throw new ApiError(409,
+      `Transição inválida: ${describe(current)} → ${describe(next)}.`);
+  }
+}
