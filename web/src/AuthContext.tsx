@@ -5,7 +5,7 @@ import type { User } from './types';
 type AuthContextValue = {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
 };
@@ -44,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       body: { email, password },
     });
     setUser(data.user);
+    return data.user;
   }
 
   async function logout() {

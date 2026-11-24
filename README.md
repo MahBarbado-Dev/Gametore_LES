@@ -17,7 +17,7 @@ O domínio foi adaptado da DRS de livraria para uma loja de jogos: livros → jo
 
 - **API:** Node.js 24, TypeScript, Express 5, Prisma 6 + SQLite
 - **Web:** React 19, Vite 7, React Router 7
-- **Testes:** Playwright (17 cenários E2E) e Node Test Runner (57 testes unitários)
+- **Testes:** Playwright (roteiro de compra completa pela interface, em Firefox/Chromium)
 - Valores monetários em **centavos** (`Int`) para evitar erros de arredondamento
 - Autenticação com JWT em cookie `httpOnly`
 - Senhas com bcrypt; cartão persistido apenas com bandeira, nome impresso e últimos 4 dígitos (número completo e CVV não são gravados)
@@ -94,12 +94,13 @@ A API sobe em `http://localhost:4000` e o site em **http://localhost:5173**. Agu
 **6. Testes automatizados (opcional)**
 
 ```bash
-npx playwright install chromium   # baixa o navegador, apenas na primeira vez
-npm run test:unit                 # 57 testes de regras, sem tocar no banco
-npm run test:e2e                  # recria o banco e executa os 17 cenários
+npx playwright install chromium firefox   # navegadores, apenas na primeira vez
+npm run test:ui                           # painel para escolher e rodar um roteiro
+npm run test:venda                        # apresentação da venda, em tela cheia
+npm run test:cliente                      # apresentação do cadastro de cliente
 ```
 
-Atenção: `npm run test:e2e` **recria o banco**, apagando pedidos e dados criados manualmente.
+Atenção: os comandos de teste **recriam o banco**, apagando pedidos e dados criados manualmente.
 
 ### Contas de demonstração
 
@@ -253,11 +254,11 @@ O seed gera pedidos históricos de **junho/2025 até o mês atual** para Ana, Ca
 
 Como o seed acompanha o mês corrente, os totais crescem a cada mês; os valores acima são os da base usada na demonstração.
 
-O cliente demo (`cliente@demo.com`) **permanece sem pedidos no seed** para preservar os 7 cenários automatizados da Etapa 1, que esperam exatamente os 6 pedidos criados pelo próprio teste.
+O cliente demo (`cliente@demo.com`) **permanece sem pedidos no seed** para que o roteiro automatizado de venda encontre a lista de pedidos limpa ao final.
 
 ### Observação sobre testes
 
-A Etapa 3 adiciona **7 testes automatizados** em `tests/sales.spec.ts`, cobrindo o roteiro mínimo de demonstração (o antigo cenário de comparação entre duas categorias foi removido por redundância com o gráfico de linhas). A Fase 3 de Engenharia de Software III acrescenta 3 testes de API em `tests/api.spec.ts`; a suíte completa fica em **17/17**.
+Esta versão acompanha dois roteiros automatizados de apresentação: a compra completa pela interface (`tests/01-venda-fluxo-completo.spec.ts`) e o cadastro de cliente pelo admin com login na nova conta (`tests/02-novo-cliente.spec.ts`). As suítes das etapas anteriores foram arquivadas em `historico-testes/` e não fazem parte da execução padrão.
 
 ### Fora do escopo desta atividade
 
@@ -265,71 +266,39 @@ Comparação por produto individual, exportação dos dados do gráfico (RF0058)
 
 ## Testes automatizados
 
-### Regras de negócio (unitários)
+### Painel interativo (escolher o teste com um clique)
 
 ```bash
-npm run test:unit
+npm run test:ui
 ```
 
-Executa 57 testes com o test runner nativo do Node.js, sem recriar o banco: 31 de frete (Strategy/Factory), 10 de cupons, 5 de transições de pedido, 5 de transições de troca, 3 de expiração do carrinho e 3 de formatação monetária.
+Recria o banco e abre o **painel do Playwright** com os dois roteiros da versão:
 
-### Interface e API (E2E)
+- `fluxo completo de venda: login, novo endereço, cupom, dois cartões e mais duas compras`
+- `cadastro de cliente no admin: novo usuário, endereço e login com a conta criada`
+
+Clique no **▶** ao lado do teste desejado (ou em *Run all*). À esquerda aparecem as etapas com um check em cada uma que passou; clicando em uma etapa, o painel mostra a tela daquele momento (antes e depois). O Chromium abre durante a execução e pode ser parado pelo botão de *stop* do painel. Para a apresentação em tela cheia no Firefox, use os comandos das seções seguintes.
+
+Ao reabrir o painel, o banco é recriado — necessário porque cada execução cria pedidos, endereço, cartão e cliente.
+
+### Demonstração do fluxo de venda (apresentação)
 
 ```bash
-npm run test:e2e
+npx playwright install firefox   # apenas na primeira máquina
+npm run test:venda
 ```
 
-O comando **recria o banco** (`db:reset`) e executa os **17 cenários** em Chromium via Playwright: 7 da Etapa 1, 7 da Etapa 3 e 3 de regressão de API (autenticação, carrinho e transições de status). Os cenários da Etapa 1 usam a interface real; os da Etapa 3 combinam API, banco e interface.
+Recria o banco e executa o roteiro completo de compra em **Firefox, em tela cheia** (modo quiosque, sem as barras do navegador), com ritmo de apresentação: login do cliente, escolha de um jogo, carrinho, cadastro de um novo endereço de entrega em Recife/PE, aplicação do cupom `PROMO10`, pagamento com o cartão Visa do perfil mais um cartão novo (valor dividido entre os dois), finalização da compra e mais duas compras usando apenas o endereço e o cartão já salvos. No fim, abre **Meus pedidos** e confere os três pedidos com status `EM ABERTO`. Durante a execução, o campo em uso é trazido ao centro da tela, recebe um destaque e é digitado caractere por caractere; uma faixa inferior mostra o passo atual. Para interromper antes do fim, use `Alt+F4`.
 
-| # | Cenário | O que valida |
-| - | ------- | ------------ |
-| 1 | Múltiplos itens e ajuste de quantidade | 2× Gears 5 + 2× Halo Infinite, quantidade alterada no catálogo e no carrinho → **R$ 719,50** |
-| 2 | Endereço e cartão salvos | Endereço “Trabalho” + Mastercard final 4444 → **R$ 112,30** |
-| 3 | Novo endereço e novo cartão | Endereço no RJ e cartão novos, incorporados ao perfil → **R$ 47,30** |
-| 4 | Múltiplos cartões | Tentativa de R$ 5,00 em um cartão é recusada (RN0034); depois R$ 100,00 + R$ 254,70 aprovados → **R$ 354,70** |
-| 5 | Cupom + cartão abaixo de R$ 10,00 | Cupom de troca de R$ 40,00 e cartão de **R$ 7,30** (RN0035); segundo cupom promocional recusado (RN0033) |
-| 6 | Cupons excedentes | R$ 40,00 + R$ 20,00 cobrem R$ 47,30 e geram cupom de troca de **R$ 12,70** (RN0036); terceiro cupom recusado |
-| 7 | Pedido registrado | Os 6 pedidos anteriores aparecem em “Meus pedidos” com status **EM ABERTO** |
+O ritmo pode ser ajustado sem alterar o teste: `DEMO_DIGITACAO` (ms por caractere, padrão 55), `DEMO_LEITURA` (pausa de leitura, padrão 1400 ms) e `DEMO_HUD=0` (esconde a faixa de passos). O comando `npm test` continua executando os dois roteiros.
 
-O relatório HTML é gerado em `playwright-report/` (abra com `npx playwright show-report`).
-
-## Testes automatizados da Etapa 3
-
-### Modo demonstração — janela lateral com as etapas e o check (UI mode)
+### Demonstração do cadastro de cliente (apresentação)
 
 ```bash
-npm run test:demo
+npm run test:cliente
 ```
 
-Recria o banco e abre a **janela do Playwright UI mode**: à esquerda fica a lista dos 7 cenários com o **check de cada etapa** que rodou; ao centro, a linha do tempo com o "time travel" mostra a tela a cada passo (clique em uma ação para ver o antes/depois). Para iniciar, clique no **triângulo ▶ (Run all)** no topo da lista. As ações ficam desaceleradas (`slowMo` de 1500 ms) e há pausas de apresentação após cada consulta, com o gráfico rolado para a área visível e um realce rápido mostrando que ele refletiu a mudança de período/categoria.
-
-> No UI mode o navegador roda em modo headless por dentro; o que você vê é o painel com os passos e os snapshots da tela. Para ver o navegador de verdade, use o comando abaixo.
-
-### Modo demonstração — navegador visível, em tela cheia e desacelerado
-
-```bash
-npm run test:demo:browser
-```
-
-Recria o banco e abre o **Chromium visível em tela cheia** (janela maximizada, `--start-maximized` com viewport livre), percorrendo os 7 cenários pela interface web com `slowMo` de 1500 ms e pausas de apresentação. O gráfico é rolado para a área visível a cada mudança e pisca rapidamente para evidenciar a atualização. Duração aproximada: 3 a 4 minutos. Para ajustar o ritmo, altere `slowMo` e as pausas em `playwright.demo.config.ts` / `tests/sales.spec.ts`.
-
-### Execução normal (headless, rápida)
-
-```bash
-npx playwright test tests/sales.spec.ts
-```
-
-Nos três modos os 7 cenários rodam no navegador, usando a interface administrativa como um usuário faria. Os valores esperados são calculados diretamente no banco (`api/prisma/dev.db`) e comparados com o que aparece na tela: totais, quantidade de meses, linhas do gráfico, legenda e tooltips. O Cenário 5 faz a transição `EM_TRANSITO` → `ENTREGUE` na tela de pedidos e restaura o status ao final. As pausas de apresentação só existem nos modos de demonstração.
-
-| # | Cenário | O que valida |
-| - | ------- | ------------ |
-| 1 | Uma categoria no período | Selecionar só Xbox no painel de vendas e conferir totais mensais e tooltips do gráfico contra a soma dos itens `ENTREGUE` no banco |
-| 2 | Gráfico de linhas | Eixo X por mês/ano, eixo Y em reais, uma linha por categoria e legenda com valores |
-| 3 | Alteração do período | Mudar o mês inicial ou final nos seletores altera os meses exibidos e recalcula o total |
-| 4 | Status diferente de `ENTREGUE` | Total exibido corresponde somente aos pedidos entregues e é menor que o total geral |
-| 5 | Pedido que passa a `ENTREGUE` | Confirmar a entrega na tela de pedidos aumenta o total e a contagem no painel de vendas |
-| 6 | Controle de acesso | `ADMIN` vê o gráfico; cliente vê “Acesso restrito” e não carrega o gráfico |
-| 7 | Tempo de resposta | As chamadas de `/api/admin/sales-history` feitas pela tela ficam abaixo de 1 segundo |
+Recria o banco e abre o **Firefox em tela cheia** com o mesmo ritmo do roteiro de venda: login como administrador (`admin@demo.com`), abertura de **Clientes**, cadastro de **Marina Costa** com dados pessoais, telefone, ranking, senha, endereço residencial na Avenida Paulista (cobrança e entrega reaproveitam o mesmo endereço) e conclusão com o código gerado (`CLI-0005`). Em seguida, o administrador sai e o roteiro entra com o e-mail e a senha do cliente recém-criado, mostrando a página inicial com o nome dele no topo e os dados em **Meu perfil**. Para interromper antes do fim, use `Alt+F4`.
 
 ## Etapa 4 — Gestão de pedidos e trocas
 

@@ -31,6 +31,7 @@ ordersRouter.get('/', async (req, res) => {
       status: order.status,
       createdAt: order.createdAt,
       totalCents: order.totalCents,
+      couponAppliedCents: order.couponAppliedCents,
       itemCount: order.items.reduce((sum, item) => sum + item.quantity, 0),
       titles: order.items.map((item) => item.title),
       exchangeCount: order.items.filter((item) => item.exchangeStatus !== 'NENHUMA').length,

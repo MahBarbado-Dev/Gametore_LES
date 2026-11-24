@@ -179,6 +179,7 @@ export type OrderSummary = {
   status: string;
   createdAt: string;
   totalCents: number;
+  couponAppliedCents: number;
   itemCount: number;
   titles: string[];
   exchangeCount: number;

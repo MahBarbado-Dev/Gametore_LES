@@ -14,15 +14,21 @@ export function Login() {
 
   const from = (location.state as { from?: string } | null)?.from ?? '/';
 
-  if (user) return <Navigate to={from} replace />;
+  // A última página pode ter sido uma área administrativa (por exemplo, ao sair
+  // do admin). Cliente comum não pode voltar para lá; nesse caso vai ao catálogo.
+  function destinoAposLogin(role: string | undefined) {
+    return from.startsWith('/admin') && role !== 'ADMIN' ? '/' : from;
+  }
+
+  if (user) return <Navigate to={destinoAposLogin(user.role)} replace />;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
-      await login(email, password);
-      navigate(from, { replace: true });
+      const logged = await login(email, password);
+      navigate(destinoAposLogin(logged.role), { replace: true });
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Não foi possível entrar.');
     } finally {

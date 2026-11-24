@@ -53,7 +53,7 @@ export function OrdersPage() {
                 )}
               </div>
               <StatusBadge status={order.status} />
-              <strong>{formatBRL(order.totalCents)}</strong>
+              <strong>{formatBRL(order.totalCents - order.couponAppliedCents)}</strong>
             </Link>
           ))}
         </div>

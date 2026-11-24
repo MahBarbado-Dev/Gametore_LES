@@ -13,7 +13,10 @@
     "dev": "concurrently -n api,web -c blue,green \"npm run dev -w api\" \"npm run dev -w web\"",
     "build": "npm run build -w api && npm run build -w web",
     "db:reset": "npm run db:reset -w api",
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:ui": "npm run db:reset && playwright test --ui",
+    "test:venda": "npm run db:reset && playwright test --config=playwright.demo.config.ts tests/01-venda-fluxo-completo.spec.ts",
+    "test:cliente": "npm run db:reset && playwright test --config=playwright.demo.config.ts tests/02-novo-cliente.spec.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
