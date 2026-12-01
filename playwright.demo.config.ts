@@ -11,6 +11,13 @@ import { defineConfig } from '@playwright/test';
  * Comandos:
  *   npm run test:venda    fluxo completo de venda
  *   npm run test:cliente  cadastro de cliente no admin e login com a nova conta
+ *   npm run test:ui:demo  painel para escolher o roteiro, com o navegador em
+ *                         tela cheia (o painel fica atrás do quiosque durante
+ *                         a execução; use Alt+Tab para voltar a ele)
+ *
+ * O modo quiosque abre no monitor principal do Windows. Para apresentar em
+ * outro monitor, espelhe a tela ou defina o monitor da apresentação como
+ * principal antes de rodar.
  *
  * Para sair antes do fim, use Alt+F4. O Playwright fecha o navegador sozinho
  * ao terminar.

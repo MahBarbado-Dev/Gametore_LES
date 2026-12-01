@@ -95,7 +95,8 @@ A API sobe em `http://localhost:4000` e o site em **http://localhost:5173**. Agu
 
 ```bash
 npx playwright install chromium firefox   # navegadores, apenas na primeira vez
-npm run test:ui                           # painel para escolher e rodar um roteiro
+npm run test:ui                           # painel para escolher um roteiro (Chromium)
+npm run test:ui:demo                      # painel com o mesmo roteiro em Firefox tela cheia
 npm run test:venda                        # apresentação da venda, em tela cheia
 npm run test:cliente                      # apresentação do cadastro de cliente
 ```
@@ -277,7 +278,7 @@ Recria o banco e abre o **painel do Playwright** com os dois roteiros da versão
 - `fluxo completo de venda: login, novo endereço, cupom, dois cartões e mais duas compras`
 - `cadastro de cliente no admin: novo usuário, endereço e login com a conta criada`
 
-Clique no **▶** ao lado do teste desejado (ou em *Run all*). À esquerda aparecem as etapas com um check em cada uma que passou; clicando em uma etapa, o painel mostra a tela daquele momento (antes e depois). O Chromium abre durante a execução e pode ser parado pelo botão de *stop* do painel. Para a apresentação em tela cheia no Firefox, use os comandos das seções seguintes.
+Clique no **▶** ao lado do teste desejado (ou em *Run all*). À esquerda aparecem as etapas com um check em cada uma que passou; clicando em uma etapa, o painel mostra a tela daquele momento (antes e depois). O Chromium abre durante a execução e pode ser parado pelo botão de *stop* do painel. Para a apresentação em tela cheia no Firefox, use `npm run test:ui:demo` (mesmo painel, mas o roteiro roda no Firefox em modo quiosque) ou os comandos das seções seguintes. No modo quiosque, o Firefox cobre o painel durante a execução: use Alt+Tab para voltar ao painel ou Alt+F4 para encerrar antes do fim. O modo quiosque abre no monitor principal do Windows; se for apresentar em outro monitor, espelhe a tela ou defina o monitor da apresentação como principal.
 
 Ao reabrir o painel, o banco é recriado — necessário porque cada execução cria pedidos, endereço, cartão e cliente.
 
