@@ -8,7 +8,9 @@ import {
   historyTurns,
   loadOwnConversation,
   serializeMessage,
+  type StoredRecommendation,
 } from '../services/aiChat';
+import { classifyChatScope, guardReply } from '../services/chatScope';
 import { generateText } from '../services/gemini';
 import { ensureModel, getModelInfo, getProfile, recommendForUser } from '../services/recommendation';
 import { aiChatSchema, aiFeedbackSchema } from '../validation';
@@ -21,6 +23,28 @@ function conversationTitle(messages: { role: string; content: string }[]): strin
   const first = messages.find((message) => message.role === 'USER');
   const title = first?.content ?? 'Nova conversa';
   return title.length > TITLE_LIMIT ? `${title.slice(0, TITLE_LIMIT)}…` : title;
+}
+
+async function storeAssistantMessage(
+  conversationId: string,
+  content: string,
+  recommendations: StoredRecommendation[],
+  modelVersion: number,
+) {
+  const assistantMessage = await prisma.aiMessage.create({
+    data: {
+      conversationId,
+      role: 'ASSISTANT',
+      content,
+      recommendations: recommendations.length > 0 ? JSON.stringify(recommendations) : null,
+      modelVersion,
+    },
+  });
+  await prisma.aiConversation.update({
+    where: { id: conversationId },
+    data: { updatedAt: new Date() },
+  });
+  return assistantMessage;
 }
 
 aiRouter.get('/status', (_req, res) => {
@@ -110,6 +134,26 @@ aiRouter.post('/chat', async (req, res) => {
   });
 
   try {
+    const scope = classifyChatScope(data.message);
+    if (scope !== 'LOJA') {
+      const model = await ensureModel();
+      const assistantMessage = await storeAssistantMessage(
+        conversation.id,
+        guardReply(scope),
+        [],
+        model.version,
+      );
+      res.status(201).json({
+        conversation: {
+          id: conversation.id,
+          title: conversationTitle([...conversation.messages, userMessage]),
+        },
+        message: serializeMessage(assistantMessage),
+        model: { version: model.version, name: 'guardrail' },
+      });
+      return;
+    }
+
     const { recommendations, profile, model } = await recommendForUser(req.user!.id, 10);
     const catalog = await prisma.product.findMany({
       where: { active: true, stock: { gt: 0 } },
@@ -147,25 +191,16 @@ aiRouter.post('/chat', async (req, res) => {
 
     const stored = buildChatRecommendations({
       answer: answer.text,
-      question: data.message,
       catalog: catalogEntries,
       recommendations,
     });
 
-    const assistantMessage = await prisma.aiMessage.create({
-      data: {
-        conversationId: conversation.id,
-        role: 'ASSISTANT',
-        content: answer.text,
-        recommendations: stored.length > 0 ? JSON.stringify(stored) : null,
-        modelVersion: model.version,
-      },
-    });
-
-    await prisma.aiConversation.update({
-      where: { id: conversation.id },
-      data: { updatedAt: new Date() },
-    });
+    const assistantMessage = await storeAssistantMessage(
+      conversation.id,
+      answer.text,
+      stored,
+      model.version,
+    );
 
     res.status(201).json({
       conversation: { id: conversation.id, title: conversationTitle([...conversation.messages, userMessage]) },

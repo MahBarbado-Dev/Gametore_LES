@@ -69,11 +69,7 @@ function MessageRecommendationCard({
         </div>
       </div>
       <div className="ai-rec__actions">
-        {mentioned ? (
-          <span className="tag tag--blue">Citado na resposta</span>
-        ) : (
-          <span className="ai-rec__score">{percent(item.score)}</span>
-        )}
+        {!mentioned && <span className="ai-rec__score">{percent(item.score)}</span>}
         <button
           type="button"
           className="btn btn--primary btn--sm"

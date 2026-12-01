@@ -13,8 +13,34 @@ const FALLBACK_MODELS = [
   'gemini-flash-latest',
 ];
 
+// Uma mensagem pode passar por vários modelos reserva quando o principal está
+// instável. Os limites abaixo evitam que o cliente espere indefinidamente:
+// cada tentativa tem no máximo 10s e a cadeia inteira no máximo 45s.
+const MODEL_TIMEOUT_MS = 10_000;
+const REQUEST_BUDGET_MS = 45_000;
+const MODEL_COOLDOWN_MS = 5 * 60_000;
+
+// Modelo que acabou de falhar fica em espera por alguns minutos, para não
+// custar 10s de espera em toda mensagem durante uma instabilidade do provedor.
+// O último modelo que respondeu também passa a ser tentado primeiro, então uma
+// instabilidade do modelo principal não atrasa as mensagens seguintes.
+// O estado é por processo, como o restante da API.
+const modelCooldownUntil = new Map<string, number>();
+let preferredModel: string | null = null;
+
 function modelCandidates(): string[] {
   return [...new Set([env.geminiModel, ...FALLBACK_MODELS].filter(Boolean))];
+}
+
+function orderedCandidates(): string[] {
+  const now = Date.now();
+  const all = modelCandidates();
+  const preferred =
+    preferredModel && (modelCooldownUntil.get(preferredModel) ?? 0) <= now ? [preferredModel] : [];
+  const others = all.filter((model) => !preferred.includes(model));
+  const ready = others.filter((model) => (modelCooldownUntil.get(model) ?? 0) <= now);
+  const cooling = others.filter((model) => (modelCooldownUntil.get(model) ?? 0) > now);
+  return [...preferred, ...ready, ...cooling];
 }
 
 type GeminiPayload = {
@@ -31,9 +57,13 @@ export async function generateText(system: string, turns: ChatTurn[]): Promise<{
     );
   }
 
+  const deadline = Date.now() + REQUEST_BUDGET_MS;
   let lastError: ApiError | null = null;
 
-  for (const model of modelCandidates()) {
+  for (const model of orderedCandidates()) {
+    const remaining = deadline - Date.now();
+    if (remaining < 2_000) break;
+
     let response: Response;
     try {
       response = await fetch(`${env.geminiBaseUrl}/models/${model}:generateContent`, {
@@ -47,12 +77,16 @@ export async function generateText(system: string, turns: ChatTurn[]): Promise<{
           contents: turns.map((turn) => ({ role: turn.role, parts: [{ text: turn.text }] })),
           generationConfig: { temperature: 0.7, topP: 0.9, maxOutputTokens: 2048 },
         }),
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(Math.min(MODEL_TIMEOUT_MS, remaining)),
       });
     } catch {
       // Falha de rede ou tempo esgotado em um modelo não deve abortar a cadeia:
-      // registra e tenta o próximo candidato antes de desistir.
+      // registra, coloca o modelo em espera e tenta o próximo candidato.
+      modelCooldownUntil.set(model, Date.now() + MODEL_COOLDOWN_MS);
       lastError = new ApiError(502, `Não foi possível contatar o serviço de IA (${model}).`);
+      console.warn(
+        `[ia] ${model} não respondeu em ${Math.round(Math.min(MODEL_TIMEOUT_MS, remaining) / 1000)}s; tentando o próximo modelo.`,
+      );
       continue;
     }
 
@@ -63,10 +97,15 @@ export async function generateText(system: string, turns: ChatTurn[]): Promise<{
         ?.map((part) => part.text ?? '')
         .join('')
         .trim();
-      if (text) return { text, model };
+      if (text) {
+        modelCooldownUntil.delete(model);
+        preferredModel = model;
+        return { text, model };
+      }
       if (payload?.promptFeedback?.blockReason) {
         throw new ApiError(422, 'O conteúdo da mensagem foi bloqueado pelo filtro de segurança do provedor.');
       }
+      modelCooldownUntil.set(model, Date.now() + MODEL_COOLDOWN_MS);
       lastError = new ApiError(502, `A IA não retornou uma resposta válida (${model}).`);
       continue;
     }
@@ -85,6 +124,7 @@ export async function generateText(system: string, turns: ChatTurn[]): Promise<{
       response.status === 503 ||
       /not found|not supported|high demand|unavailable/i.test(message)
     ) {
+      modelCooldownUntil.set(model, Date.now() + MODEL_COOLDOWN_MS);
       lastError = new ApiError(502, `Modelo de IA indisponível (${model}).`);
       continue;
     }
@@ -95,5 +135,5 @@ export async function generateText(system: string, turns: ChatTurn[]): Promise<{
     throw new ApiError(502, 'O serviço de IA retornou um erro. Tente novamente em instantes.');
   }
 
-  throw lastError ?? new ApiError(502, 'Nenhum modelo de IA disponível para a chave configurada.');
+  throw lastError ?? new ApiError(502, 'O serviço de IA está lento neste momento. Tente novamente em instantes.');
 }
