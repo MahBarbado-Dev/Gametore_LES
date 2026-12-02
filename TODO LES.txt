@@ -1,0 +1,29 @@
+TODO LES
+
+------ Cadastro Cliente no admin ------
+º Aplicar mascara de cpf no admin
+º Aplicar mascara para numero de telefone/celular no admin
+º Remover campo de 'ranking' no cadastro de cliente no admin
+º Aplicar mascara de cep e API para preenchimento automático dos campos de endereço com base no CEP digitado
+º Mascara para cartão de credito sem necessidade de validador para saber se é valido ou não, somente a mascara
+º Quando senha invalida o aviso esta la em ccima e não da pra ver o que aconteceu se o cliente não subir a tela, colocar esse aviso para o final da pagina quando estiver com algum dado incorreto
+º Adicionar opção do admin acrescentar cupons para o cliente, tanto cupom de troca quando cupom de desconto, o admin escolhe o que quer adicionar e qual valor em real ou porcentagem ira aplicar para o cliente 
+º excluir o painel de histórico de auditoria
+
+------ Cliente fluxo de compra ------
+
+º Adicionar mascara de cpf, cep, cartão de credito etc durante o checkout
+º Quando comprado 4 itens igual, o sistema deve permitir o usuário escolher quantos ele quer trocar, atualmente selecionei 4 itens e a troca acontece para os 4 itens sem opção de escolher trocar somente 1 ou 2 itens
+º após o admin registrar o recebimento do produto, deve ser gerado um cupom de "troca" com o valor do item para o usuário e o item pode ou não voltar pro estoque, igual da forma que esta agora, e o cupom deve ficar visível na área de cupons do cliente
+º uma erro visual é que quando crie o cliente e coloquei somente um endereço, na pagina de dados do cliente este mesmo endereço aparece 3 vezes como residencial, cobrança e entrega, acho que não precisa disso tudo, somente os endereços que foram cadastrados já é suficiente
+
+------ Cliente assistente IA ------
+º Tirar o painel direito de sugestões e deixar somente o painel da conversa do chat, tirar tbm na parte de cima do chat onde fica um breve texto do que foi perguntado
+º  a IA continua meio burra perguntei "vi um jogo de luzes uma vez, era um lustre com 6 lampada com adornos dourados de mais ou menos 1 metro, gostaria que me recomendasse algo parecido" e ela deu sugestões, deve arrumar isso
+
+------ Testes automatizados  listados no ppt (ainda planejar e adicionar no ppt) ------
+
+º Fluxo "feliz" de compra do cliente
+º Fluxo "feliz" de criação de cliente
+
+------ 
