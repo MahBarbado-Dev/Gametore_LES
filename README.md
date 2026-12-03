@@ -65,7 +65,7 @@ Copy-Item api\.env.example api\.env
 
 Opcionalmente, edite `api/.env` e troque `JWT_SECRET` por uma chave própria. O `.env` é ignorado pelo Git.
 
-Para o assistente de IA da Etapa 5, o `api/.env.example` já traz uma chave de demonstração preenchida: ao copiá-lo para `api/.env`, o chat funciona sem configuração extra. Se quiser usar uma chave própria, crie uma gratuita no [Google AI Studio](https://aistudio.google.com/apikey) e substitua o valor de `GEMINI_API_KEY`. Sem chave, o restante do site funciona normalmente; apenas o chat responde **503** com uma mensagem explicando a configuração. Como a chave fica versionada para a entrega, mantenha o repositório privado. Opcionalmente, `GEMINI_MODEL` troca o modelo (padrão `gemini-3-flash-preview`, com fallback automático para outros modelos Flash 3.x).
+Para o assistente de IA da Etapa 5, preencha `GEMINI_API_KEY` em `api/.env` com uma chave gratuita criada no [Google AI Studio](https://aistudio.google.com/apikey). A chave **não** é versionada: o `api/.env.example` traz apenas o placeholder `sua-chave-aqui`, e o arquivo `.env` fica no `.gitignore`. Sem chave, o restante do site funciona normalmente; apenas o chat responde **503** com uma mensagem explicando a configuração. Opcionalmente, `GEMINI_MODEL` troca o modelo (padrão `gemini-3-flash-preview`, com fallback automático para outros modelos Flash 3.x).
 
 **3. Instale as dependências**
 
