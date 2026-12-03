@@ -25,8 +25,8 @@ npm -v
 O clone padrão baixa a `main`, que **não** tem os documentos da ES3. Clone já na `es3`:
 
 ```bash
-git clone --branch es3 https://github.com/MahBarbado-Dev/GameStore-LES-V1.3.git
-cd GameStore-LES-V1.3
+git clone --branch es3 https://github.com/MahBarbado-Dev/Gametore_LES.git
+cd Gametore_LES
 ```
 
 Confirme que está no lugar certo:

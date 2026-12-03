@@ -39,14 +39,14 @@ Execute todos os comandos na **raiz do projeto**, onde fica o `package.json` pri
 **1. Clone o repositório e entre na pasta**
 
 ```bash
-git clone https://github.com/MahBarbado-Dev/GameStore-LES-V1.3.git
-cd GameStore-LES-V1.3
+git clone https://github.com/MahBarbado-Dev/Gametore_LES.git
+cd Gametore_LES
 ```
 
-A branch **`main`** contém a entrega completa até a Etapa 5. Se quiser acompanhar o histórico específico da etapa, clone com `git clone --branch etapa-5-chatbot-ia https://github.com/MahBarbado-Dev/GameStore-LES-V1.3.git`. Para baixar um `.zip`, use:
+A branch **`main`** contém a entrega completa até a Etapa 5. Se quiser acompanhar o histórico específico da etapa, clone com `git clone --branch etapa-5-chatbot-ia https://github.com/MahBarbado-Dev/Gametore_LES.git`. Para baixar um `.zip`, use:
 
 ```text
-https://github.com/MahBarbado-Dev/GameStore-LES-V1.3/archive/refs/heads/main.zip
+https://github.com/MahBarbado-Dev/Gametore_LES/archive/refs/heads/main.zip
 ```
 
 Se você recebeu o projeto em `.zip`, extraia e abra a pasta no terminal.
