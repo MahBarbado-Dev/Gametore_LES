@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import { requireAdmin, requireAuth, requireClient } from './auth';
@@ -36,5 +38,24 @@ app.use('/api/admin/sales-history', requireAuth, requireAdmin, adminSalesRouter)
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Rota não encontrada.' });
 });
+
+// Em produção a própria API serve o site compilado (web/dist), então a
+// aplicação inteira roda em um único endereço — o cookie de login continua
+// valendo e não é preciso configurar proxy ou CORS no servidor.
+const webDist = [
+  path.resolve(__dirname, '../../web/dist'), // dev: api/src → raiz/web/dist
+  path.resolve(__dirname, '../../../web/dist'), // build: api/dist/src → raiz/web/dist
+  path.resolve(process.cwd(), 'web/dist'),
+  path.resolve(process.cwd(), '../web/dist'),
+].find((candidate) => fs.existsSync(path.join(candidate, 'index.html')));
+
+if (webDist) {
+  app.use(express.static(webDist));
+  // Rotas do React Router (ex.: /recommendations) também recebem o index.html.
+  app.use((req, res, next) => {
+    if (req.method !== 'GET') return next();
+    res.sendFile(path.join(webDist, 'index.html'));
+  });
+}
 
 app.use(errorHandler);

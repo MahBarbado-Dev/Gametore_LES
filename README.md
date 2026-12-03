@@ -24,6 +24,8 @@ O domínio foi adaptado da DRS de livraria para uma loja de jogos: livros → jo
 
 ## Instalação em outra máquina
 
+> Para um passo a passo completo, pensado para quem nunca instalou um projeto (incluindo download das ferramentas, chave do Gemini e publicação na internet), veja **[docs/entrega-final/INSTALACAO_E_DEPLOY.md](docs/entrega-final/INSTALACAO_E_DEPLOY.md)**. O resumo está abaixo.
+
 ### Pré-requisitos
 
 - **Git** instalado
@@ -120,6 +122,26 @@ O seed cria 30 jogos (10 por plataforma, sendo 3 sem estoque e 6 novidades que n
 - **Porta ocupada:** encerre o processo que usa 4000/5173 ou ajuste a porta no `api/.env` e o proxy em `web/vite.config.ts`.
 - **Versão do Node:** confira com `node -v` (precisa ser 20.19 ou superior).
 - **Prisma desatualizado após trocar de branch:** rode `npm run prisma:generate -w api`.
+- **PowerShell bloqueia o npm:** use o Prompt de Comando ou rode `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+- **`db:reset` falha com `EBUSY`/`EPERM`:** pare o `npm run dev` antes; no Windows o arquivo do banco fica em uso.
+
+### Publicar a aplicação (deploy)
+
+O site compilado é servido pela própria API, então a aplicação inteira roda em um único endereço — o cookie de login continua válido e não é preciso configurar proxy nem CORS.
+
+```bash
+npm run build        # compila a API (api/dist) e o site (web/dist)
+npm run start:prod   # aplica migrations, roda o seed se o banco estiver vazio e sobe em http://localhost:4000
+```
+
+Para publicar na internet, o caminho gratuito documentado é o **Render** (Web Service apontando para a branch `main`):
+
+- **Build Command:** `npm install --include=dev && npm run prisma:generate -w api && npm run build`
+- **Start Command:** `npm run start:prod`
+- **Health Check Path:** `/api/health`
+- **Variáveis:** `JWT_SECRET` (obrigatória), `GEMINI_API_KEY` (opcional), `NODE_VERSION=24`
+
+No plano gratuito o disco é temporário: um novo deploy ou reinício restaura o banco de demonstração (o seed roda sozinho quando o banco está vazio). Para manter dados entre reinícios, use um disco persistente montado em `/var/data` com `DATABASE_URL=file:/var/data/dev.db`. O passo a passo completo, com os menus do Render e o checklist de aceitação, está em [docs/entrega-final/INSTALACAO_E_DEPLOY.md](docs/entrega-final/INSTALACAO_E_DEPLOY.md#parte-8--publicar-a-aplicação).
 
 ## Etapa 1 — Criação de Pedido
 

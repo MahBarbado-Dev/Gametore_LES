@@ -45,6 +45,13 @@ const products = [
 ];
 
 async function main() {
+  // Na publicação o seed roda a cada inicialização; se o banco já tem dados,
+  // não duplica o catálogo nem os pedidos de demonstração.
+  if ((await prisma.user.count()) > 0) {
+    console.log('Banco já populado — seed ignorado.');
+    return;
+  }
+
   const brands = await Promise.all(
     ['Visa', 'Mastercard', 'Elo', 'American Express', 'Hipercard'].map((name) =>
       prisma.brand.create({ data: { name } }),

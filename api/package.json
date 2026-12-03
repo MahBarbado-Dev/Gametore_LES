@@ -5,9 +5,11 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js",
+    "start": "node dist/src/server.js",
+    "start:prod": "prisma migrate deploy && node dist/prisma/seed.js && node dist/src/server.js",
     "db:reset": "prisma migrate reset --force",
     "db:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
     "seed": "tsx prisma/seed.ts",
     "prisma:generate": "prisma generate",
     "test:unit": "tsx --test test/chatScope.test.ts"
@@ -22,6 +24,7 @@
     "dotenv": "^16.6.1",
     "express": "^5.1.0",
     "jsonwebtoken": "^9.0.2",
+    "prisma": "^6.16.2",
     "zod": "^3.25.76"
   },
   "devDependencies": {
@@ -29,7 +32,6 @@
     "@types/express": "^5.0.3",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^24.3.0",
-    "prisma": "^6.16.2",
     "tsx": "^4.20.5",
     "typescript": "^5.9.2"
   }
