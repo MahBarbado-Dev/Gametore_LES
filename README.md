@@ -160,6 +160,7 @@ Acrescenta-se **R$ 2,50 por item** (a soma das quantidades). Exemplo: 2 itens pa
 - Com cupons, o valor restante no cartão pode ser menor que R$ 10,00 (**RN0035**).
 - Os cupons são aplicados do maior para o menor até cobrir o total. Cupons além do necessário são recusados como “desnecessários” (**RN0036**).
 - Se os cupons superarem o total, a diferença vira um cupom de troca `TROCA-PED-...` disponível no perfil (**RN0036 / RF0045**).
+- O administrador também pode **emitir cupons** no dossiê do cliente: escolhe troca ou desconto e informa o valor em reais ou o percentual. O percentual é calculado sobre o total do pedido (mercadorias + frete) no momento da compra; cupons de troca permanecem sempre em reais.
 - Não é possível finalizar com valor faltando ou sobrando nos cartões.
 
 ### Reserva de estoque e validade do carrinho
@@ -196,9 +197,10 @@ Não existe exclusão de clientes: a única forma de encerrar o acesso é a **in
 - **Código único:** cada cliente recebe `CLI-0001`, `CLI-0002`... (`RNF0035`); o administrador recebe `ADM-0001`.
 - **Dados obrigatórios** (`RN0026`): gênero, nome, data de nascimento, CPF, telefone (tipo + DDD + número), e-mail, senha e endereço residencial.
 - **CPF e e-mail únicos**, com validação dos dígitos verificadores do CPF.
-- **Ranking** (`RN0027`): número inteiro maior ou igual a zero, definido no cadastro inicial e mantido pelo sistema; não é editável pelo cliente nem pelo administrador.
+- **Ranking** (`RN0027`): número inteiro maior ou igual a zero, mantido pelo sistema (novos clientes começam em 0); não é editável pelo cliente nem pelo administrador.
 - **Endereços tipados** (`RN0021`, `RN0022`): todo cliente mantém pelo menos um endereço residencial, um de cobrança e um de entrega. Remover ou mudar o tipo do último endereço de um tipo é bloqueado.
 - **Composição do endereço** (`RN0023`): tipo de residência, tipo de logradouro, logradouro, número, bairro, CEP, cidade, estado e país são obrigatórios; observações são opcionais.
+- **Máscaras e CEP:** CPF, DDD/telefone, CEP e número de cartão são formatados durante a digitação — o cartão em blocos de 4 dígitos, sem validar bandeira ou dígito verificador. Ao completar os 8 dígitos do CEP, logradouro, bairro, cidade e UF são preenchidos automaticamente pelo [ViaCEP](https://viacep.com.br) — serviço público, gratuito e sem chave; se a consulta falhar, o preenchimento manual continua disponível.
 - **Cartões** (`RN0024`, `RN0025`, `RF0027`): número, nome impresso, bandeira cadastrada e código de segurança são validados; apenas bandeira, nome impresso, últimos 4 dígitos e apelido são gravados. Sempre existe um cartão preferencial: ao remover o preferencial, o cartão mais antigo remanescente assume o posto.
 - **Senha forte** (`RNF0031`): mínimo de 8 caracteres, com maiúscula, minúscula e símbolo; confirmação obrigatória (`RNF0032`) e hash bcrypt (`RNF0033`).
 - **Auditoria** (`RNF0012`): criação, alteração de dados pelo cliente, troca de senha, inativação, reativação e mudanças de endereço/cartão geram `AuditLog` com autor, data/hora e valores anterior/novo. O dossiê exibe essa linha do tempo.
@@ -319,7 +321,7 @@ As transições são validadas no servidor: pular etapas ou repetir uma transiç
 
 ### Fluxo de troca por item (RF0041–RF0044)
 
-A troca é controlada **item a item**, permitindo troca parcial de um pedido. O pedido continua `ENTREGUE`; o status da troca fica no item.
+A troca é controlada **item a item**, permitindo troca parcial de um pedido. Se o item tem mais de uma unidade (ex.: 4 cópias do mesmo jogo), o cliente escolhe **quantas unidades** quer trocar — a solicitação registra, por exemplo, "2 de 4 unidades". O pedido continua `ENTREGUE`; o status da troca fica no item.
 
 | De | Para | Quem executa | Ação |
 | -- | ---- | ------------ | ---- |
@@ -331,7 +333,8 @@ A troca é controlada **item a item**, permitindo troca parcial de um pedido. O 
 | `ITEM_RECEBIDO` | `TROCA_PROCESSADA` | Admin | Concluir a troca |
 
 - A aba **Trocas** lista somente pedidos com itens em processo de troca e permite filtrar por status, número do pedido ou cliente (RF0043).
-- Ao confirmar o recebimento, o administrador marca **Devolver itens ao estoque**. Quando positivo, a quantidade do produto é incrementada na mesma transação e o estado `exchangeRestocked` impede devolução duplicada.
+- Ao confirmar o recebimento, o administrador marca **Devolver itens ao estoque**. Quando positivo, a quantidade **trocada** (não necessariamente a quantidade toda do item) é incrementada na mesma transação e o estado `exchangeRestocked` impede devolução duplicada.
+- O recebimento também gera automaticamente um **cupom de troca** para o cliente, no valor do preço unitário × unidades trocadas, independentemente de o item voltar ou não ao estoque. O cupom fica disponível na área **Cupons** do cliente com código `TROCA-<número do pedido>-<sufixo do item>` e é criado na mesma transação da mudança de status, garantindo que seja emitido uma única vez.
 - Ao negar a troca, o item vai para `TROCA_NEGADA`; a operação é encerrada sem alterar o estoque.
 - O cliente acompanha o status no detalhe de **Meus pedidos**, em `/orders/:id`.
 
@@ -400,7 +403,7 @@ Esse critério foi adotado porque os clientes de demonstração já compraram to
 
 Com o seed atual o modelo treina com **38 positivos em 90 amostras**, **acurácia ≈ 0,62** e **AUC ≈ 0,86**; a afinidade de plataforma é o peso dominante. Esses números servem para demonstrar o processo e a evolução entre versões, não para afirmar desempenho de produção.
 
-**Aprendizado contínuo.** O modelo guarda quantos pedidos e avaliações usou. Sempre que há avaliação nova, o endpoint de feedback chama `ensureModel()`, que detecta a diferença e **retreina automaticamente**, incrementando a versão. O botão **Retreinar modelo** (e o endpoint `POST /api/ai/model/retrain`) força o treino para a demonstração. O percentual exibido ao cliente é normalizado entre **0,45 e 0,95** apenas para leitura; a ordenação continua sendo a do modelo.
+**Aprendizado contínuo.** O modelo guarda quantos pedidos e avaliações usou. Sempre que há avaliação nova, o endpoint de feedback chama `ensureModel()`, que detecta a diferença e **retreina automaticamente**, incrementando a versão. O endpoint `POST /api/ai/model/retrain` força o treino para a demonstração. O percentual exibido ao cliente é normalizado entre **0,45 e 0,95** apenas para leitura; a ordenação continua sendo a do modelo.
 
 ### Avaliação das respostas (feedback)
 
@@ -408,7 +411,7 @@ Cada resposta do assistente tem os botões **Útil** e **Não útil** (`AiMessag
 
 - é aceita apenas para mensagens do próprio cliente e apenas para respostas do assistente (**404** para mensagens de terceiros, **409** para mensagens do usuário);
 - entra como atributo `feedbackAffinity` no treino e dispara o retreino;
-- aparece no histórico e no painel de perfil (quantidade de úteis/não úteis).
+- passa a influenciar as recomendações exibidas nas próximas respostas do chat.
 
 O seed cria **16 conversas avaliadas** (8 da Ana, 8 da Carla; 12 úteis e 4 não úteis), então o modelo já nasce com feedback real para demonstrar.
 
@@ -428,12 +431,11 @@ O seed cria **16 conversas avaliadas** (8 da Ana, 8 da Carla; 12 úteis e 4 não
 
 ### Demonstração
 
-1. Entre como **Ana** (`ana.souza@demo.com` / `Senha@123`) e abra **Assistente IA**. O painel mostra o perfil aprendido e as sugestões — as novidades de Nintendo aparecem no topo, com justificativas baseadas no histórico.
-2. Pergunte, por exemplo, “quero um jogo de aventura para jogar sozinha” e depois algo de busca/conteúdo, como “qual jogo parece com Zelda?”. A resposta usa o catálogo e as sugestões do recomendador.
-3. Avalie uma resposta como **Útil** ou **Não útil**. O card confirma o registro e a versão do modelo aumenta; os painéis de modelo e sugestões são atualizados.
-4. Saia e entre como **Carla** (`carla.mendes@demo.com` / `Senha@123`). As sugestões mudam (novidades de Xbox/RPG e aventura) e o painel de perfil mostra outra distribuição.
-5. Em **Modelo treinado**, mostre os pesos por atributo, as métricas e o botão **Retreinar modelo** para explicar dados, procedimento e incorporação contínua.
-6. Aviso: sem `GEMINI_API_KEY`, o chat responde com erro de configuração, mas sugestões, perfil, modelo e feedback continuam funcionando.
+1. Entre como **Ana** (`ana.souza@demo.com` / `Senha@123`) e abra **Assistente IA**. A tela mostra apenas o chat; pergunte, por exemplo, “quais jogos você recomenda para mim?” — as novidades de Nintendo aparecem nas sugestões da resposta, com justificativas baseadas no histórico.
+2. Pergunte algo de busca/conteúdo, como “qual jogo parece com Zelda?”. A resposta usa o catálogo e as sugestões do recomendador.
+3. Avalie uma resposta como **Útil** ou **Não útil**. O aviso confirma o registro e a versão do modelo aumenta; o ranking das próximas sugestões no chat já reflete a avaliação.
+4. Saia e entre como **Carla** (`carla.mendes@demo.com` / `Senha@123`). As sugestões mudam (novidades de Xbox/RPG e aventura), porque o recomendador usa o histórico de compras de cada cliente.
+5. Aviso: sem `GEMINI_API_KEY`, o chat responde com erro de configuração, mas o feedback das respostas continua funcionando.
 
 ### Observação sobre testes
 

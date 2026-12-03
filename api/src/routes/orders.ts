@@ -69,11 +69,20 @@ ordersRouter.post('/:orderId/items/:itemId/exchange', async (req, res) => {
   }
   assertExchangeTransition(item.exchangeStatus, 'TROCA_SOLICITADA');
 
+  const exchangeQuantity = data.quantity ?? item.quantity;
+  if (exchangeQuantity > item.quantity) {
+    throw new ApiError(
+      400,
+      `Este item tem apenas ${item.quantity} unidade(s) no pedido. Escolha uma quantidade menor para trocar.`,
+    );
+  }
+
   const now = new Date();
   const updated = await prisma.orderItem.updateMany({
     where: { id: item.id, exchangeStatus: item.exchangeStatus },
     data: {
       exchangeStatus: 'TROCA_SOLICITADA',
+      exchangeQuantity,
       exchangeReason: data.reason?.trim() ? data.reason.trim() : null,
       exchangeRequestedAt: now,
       exchangeUpdatedAt: now,
@@ -92,6 +101,8 @@ ordersRouter.post('/:orderId/items/:itemId/exchange', async (req, res) => {
       status: 'TROCA_SOLICITADA',
       order: item.order.number,
       item: item.title,
+      quantity: exchangeQuantity,
+      itemQuantity: item.quantity,
       reason: data.reason?.trim() || null,
     },
   });

@@ -84,12 +84,13 @@ export function AdminOrderDetailPage() {
   }
 
   async function confirmReceipt(item: OrderItem) {
+    const units =
+      item.exchangeQuantity && item.exchangeQuantity > 0 ? item.exchangeQuantity : item.quantity;
+    const couponCents = item.unitPriceCents * units;
     await updateExchange(
       item,
       { status: 'ITEM_RECEBIDO', restock },
-      restock
-        ? 'Recebimento confirmado e itens devolvidos ao estoque.'
-        : 'Recebimento confirmado sem devolução ao estoque.',
+      `Recebimento confirmado${restock ? ' e itens devolvidos ao estoque' : ''}. Cupom de troca de ${formatBRL(couponCents)} gerado para o cliente.`,
     );
   }
 
@@ -201,6 +202,12 @@ export function AdminOrderDetailPage() {
                   <td>{formatBRL(item.totalCents)}</td>
                   <td>
                     <StatusBadge status={item.exchangeStatus} testId="exchange-status" />
+                    {item.exchangeQuantity && item.exchangeQuantity > 0 && (
+                      <span className="muted small">
+                        {' '}
+                        · {item.exchangeQuantity} de {item.quantity} unidade(s)
+                      </span>
+                    )}
                     {item.exchangeRequestedAt && (
                       <span className="muted small">
                         {' '}
@@ -255,7 +262,13 @@ export function AdminOrderDetailPage() {
                               onChange={(event) => setRestock(event.target.checked)}
                               data-testid="admin-exchange-restock"
                             />
-                            <span>Devolver itens ao estoque</span>
+                            <span>
+                              Devolver{' '}
+                              {item.exchangeQuantity && item.exchangeQuantity > 0
+                                ? item.exchangeQuantity
+                                : item.quantity}{' '}
+                              unidade(s) ao estoque
+                            </span>
                           </label>
                           <button
                             type="button"

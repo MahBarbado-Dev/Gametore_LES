@@ -12,6 +12,7 @@ export function OrderDetailPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [requestingItemId, setRequestingItemId] = useState<string | null>(null);
+  const [exchangeQuantity, setExchangeQuantity] = useState(1);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const created = searchParams.get('created') === '1';
@@ -30,10 +31,11 @@ export function OrderDetailPage() {
     try {
       const data = await api<{ order: Order }>(`/orders/${order.id}/items/${itemId}/exchange`, {
         method: 'POST',
-        body: { reason },
+        body: { reason, quantity: exchangeQuantity },
       });
       setOrder(data.order);
       setRequestingItemId(null);
+      setExchangeQuantity(1);
       setReason('');
       setNotice('Troca solicitada. A loja analisará o pedido.');
     } catch (err) {
@@ -131,7 +133,11 @@ export function OrderDetailPage() {
                       </span>
                       {item.exchangeStatus !== 'NENHUMA' && (
                         <span className="muted small">
-                          Troca: <StatusBadge status={item.exchangeStatus} testId="exchange-status" />
+                          Troca:{' '}
+                          {item.exchangeQuantity && item.exchangeQuantity > 0
+                            ? `${item.exchangeQuantity} de ${item.quantity} unidade(s) · `
+                            : ''}
+                          <StatusBadge status={item.exchangeStatus} testId="exchange-status" />
                         </span>
                       )}
                       {item.exchangeReason && (
@@ -139,6 +145,18 @@ export function OrderDetailPage() {
                       )}
                       {item.exchangeRestocked && (
                         <span className="muted small">Itens devolvidos ao estoque pela loja.</span>
+                      )}
+                      {['ITEM_RECEBIDO', 'TROCA_PROCESSADA'].includes(item.exchangeStatus) && (
+                        <span className="muted small" data-testid="exchange-coupon-hint">
+                          Cupom de troca de{' '}
+                          {formatBRL(
+                            item.unitPriceCents *
+                              (item.exchangeQuantity && item.exchangeQuantity > 0
+                                ? item.exchangeQuantity
+                                : item.quantity),
+                          )}{' '}
+                          disponível na área de cupons do seu perfil.
+                        </span>
                       )}
                     </div>
                     <span>{item.quantity}×</span>
@@ -149,6 +167,24 @@ export function OrderDetailPage() {
                     <div className="order-item-exchange">
                       {requestingItemId === item.id ? (
                         <div className="order-item-exchange__form">
+                          {item.quantity > 1 && (
+                            <label className="field">
+                              <span>Quantas unidades deseja trocar?</span>
+                              <select
+                                value={exchangeQuantity}
+                                onChange={(event) => setExchangeQuantity(Number(event.target.value))}
+                                data-testid="exchange-quantity"
+                              >
+                                {Array.from({ length: item.quantity }, (_, index) => index + 1).map(
+                                  (value) => (
+                                    <option key={value} value={value}>
+                                      {value} de {item.quantity} unidade{value > 1 ? 's' : ''}
+                                    </option>
+                                  ),
+                                )}
+                              </select>
+                            </label>
+                          )}
                           <label className="field">
                             <span>Motivo da troca (opcional)</span>
                             <textarea
@@ -166,6 +202,7 @@ export function OrderDetailPage() {
                               className="btn btn--ghost btn--sm"
                               onClick={() => {
                                 setRequestingItemId(null);
+                                setExchangeQuantity(1);
                                 setReason('');
                               }}
                             >
@@ -178,7 +215,9 @@ export function OrderDetailPage() {
                               disabled={busy}
                               data-testid="exchange-request-confirm"
                             >
-                              Confirmar solicitação
+                              {exchangeQuantity > 1
+                                ? `Solicitar troca de ${exchangeQuantity} unidades`
+                                : 'Confirmar solicitação'}
                             </button>
                           </div>
                         </div>
@@ -188,6 +227,7 @@ export function OrderDetailPage() {
                           className="btn btn--ghost btn--sm"
                           onClick={() => {
                             setRequestingItemId(item.id);
+                            setExchangeQuantity(1);
                             setReason('');
                           }}
                           disabled={busy || requestingItemId !== null}

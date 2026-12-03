@@ -1,7 +1,14 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, ApiClientError } from '../../api';
-import { digitsOnly, GENDERS, PHONE_TYPES } from '../../adminUtils';
+import {
+  digitsOnly,
+  formatCardNumberInput,
+  formatCpfInput,
+  formatPhoneInput,
+  GENDERS,
+  PHONE_TYPES,
+} from '../../adminUtils';
 import { AddressFields, emptyAddressForm, type AddressFormValue } from '../../components/AddressFields';
 import type { AddressType } from '../../types';
 
@@ -16,7 +23,6 @@ type PersonalForm = {
   phoneType: string;
   phoneArea: string;
   phoneNumber: string;
-  ranking: string;
   password: string;
   confirmPassword: string;
 };
@@ -39,7 +45,6 @@ const emptyPersonal: PersonalForm = {
   phoneType: 'Celular',
   phoneArea: '',
   phoneNumber: '',
-  ranking: '0',
   password: '',
   confirmPassword: '',
 };
@@ -78,6 +83,13 @@ export function AdminClientCreatePage() {
   const [error, setError] = useState<string | null>(null);
   const [details, setDetails] = useState<{ field: string; message: string }[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!error) return;
+    errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    errorRef.current?.focus({ preventScroll: true });
+  }, [error]);
 
   useEffect(() => {
     api<{ brands: Brand[] }>('/admin/clients/options')
@@ -95,6 +107,13 @@ export function AdminClientCreatePage() {
 
   function updateResidential(field: keyof AddressFormValue, value: string) {
     const next = { ...residential, [field]: value };
+    setResidential(next);
+    if (sameBilling) setBilling({ ...next });
+    if (sameDelivery) setDelivery({ ...next });
+  }
+
+  function applyResidentialPatch(patch: Partial<AddressFormValue>) {
+    const next = { ...residential, ...patch };
     setResidential(next);
     if (sameBilling) setBilling({ ...next });
     if (sameDelivery) setDelivery({ ...next });
@@ -119,12 +138,6 @@ export function AdminClientCreatePage() {
     setError(null);
     setDetails([]);
 
-    const ranking = Number.parseInt(personal.ranking, 10);
-    if (!Number.isInteger(ranking) || ranking < 0) {
-      setError('Ranking deve ser um número inteiro maior ou igual a zero.');
-      return;
-    }
-
     if (personal.password !== personal.confirmPassword) {
       setError('A confirmação da senha não confere.');
       return;
@@ -140,7 +153,6 @@ export function AdminClientCreatePage() {
       cpf: digitsOnly(personal.cpf),
       phoneArea: digitsOnly(personal.phoneArea),
       phoneNumber: digitsOnly(personal.phoneNumber),
-      ranking,
       residential: {
         ...residential,
         label: labels.RESIDENCIAL.trim() || undefined,
@@ -195,22 +207,6 @@ export function AdminClientCreatePage() {
       </div>
 
       <form onSubmit={handleSubmit} className="admin-form" noValidate>
-        {error && (
-          <div className="alert alert--error" data-testid="client-form-error">
-            <strong>{error}</strong>
-            {details.length > 0 && (
-              <ul className="error-details">
-                {details.map((detail) => (
-                  <li key={`${detail.field}-${detail.message}`}>
-                    {detail.field ? `${detail.field}: ` : ''}
-                    {detail.message}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-
         <section className="panel">
           <header className="panel__header">
             <span className="step-number">1</span>
@@ -245,8 +241,10 @@ export function AdminClientCreatePage() {
               <span>CPF *</span>
               <input
                 value={personal.cpf}
-                onChange={(event) => setPersonalField('cpf', event.target.value)}
+                onChange={(event) => setPersonalField('cpf', formatCpfInput(event.target.value))}
                 placeholder="000.000.000-00"
+                inputMode="numeric"
+                maxLength={14}
                 required
                 data-testid="client-cpf"
               />
@@ -279,7 +277,14 @@ export function AdminClientCreatePage() {
               <span>Tipo de telefone *</span>
               <select
                 value={personal.phoneType}
-                onChange={(event) => setPersonalField('phoneType', event.target.value)}
+                onChange={(event) => {
+                  const phoneType = event.target.value;
+                  setPersonal((current) => ({
+                    ...current,
+                    phoneType,
+                    phoneNumber: formatPhoneInput(current.phoneNumber, phoneType),
+                  }));
+                }}
                 data-testid="client-phonetype"
               >
                 {PHONE_TYPES.map((type) => (
@@ -291,8 +296,9 @@ export function AdminClientCreatePage() {
               <span>DDD *</span>
               <input
                 value={personal.phoneArea}
-                onChange={(event) => setPersonalField('phoneArea', event.target.value)}
+                onChange={(event) => setPersonalField('phoneArea', digitsOnly(event.target.value).slice(0, 2))}
                 placeholder="11"
+                inputMode="numeric"
                 maxLength={2}
                 required
                 data-testid="client-phonearea"
@@ -302,21 +308,14 @@ export function AdminClientCreatePage() {
               <span>Telefone *</span>
               <input
                 value={personal.phoneNumber}
-                onChange={(event) => setPersonalField('phoneNumber', event.target.value)}
-                placeholder="988887777"
+                onChange={(event) =>
+                  setPersonalField('phoneNumber', formatPhoneInput(event.target.value, personal.phoneType))
+                }
+                placeholder={personal.phoneType === 'Celular' ? '98888-7777' : '8888-7777'}
+                inputMode="numeric"
+                maxLength={personal.phoneType === 'Celular' ? 10 : 9}
                 required
                 data-testid="client-phonenumber"
-              />
-            </label>
-            <label className="field">
-              <span>Ranking</span>
-              <input
-                type="number"
-                min={0}
-                step={1}
-                value={personal.ranking}
-                onChange={(event) => setPersonalField('ranking', event.target.value)}
-                data-testid="client-ranking"
               />
             </label>
           </div>
@@ -379,7 +378,12 @@ export function AdminClientCreatePage() {
                 data-testid="residential-label"
               />
             </label>
-            <AddressFields value={residential} onChange={updateResidential} idPrefix="residential" />
+            <AddressFields
+              value={residential}
+              onChange={updateResidential}
+              onFill={applyResidentialPatch}
+              idPrefix="residential"
+            />
           </div>
         </section>
 
@@ -420,6 +424,7 @@ export function AdminClientCreatePage() {
               <AddressFields
                 value={billing}
                 onChange={(field, value) => setBilling((current) => ({ ...current, [field]: value }))}
+                onFill={(patch) => setBilling((current) => ({ ...current, ...patch }))}
                 idPrefix="billing"
               />
             )}
@@ -463,6 +468,7 @@ export function AdminClientCreatePage() {
               <AddressFields
                 value={delivery}
                 onChange={(field, value) => setDelivery((current) => ({ ...current, [field]: value }))}
+                onFill={(patch) => setDelivery((current) => ({ ...current, ...patch }))}
                 idPrefix="delivery"
               />
             )}
@@ -512,9 +518,10 @@ export function AdminClientCreatePage() {
                 <span>Número do cartão *</span>
                 <input
                   value={card.number}
-                  onChange={(event) => setCardField('number', event.target.value)}
+                  onChange={(event) => setCardField('number', formatCardNumberInput(event.target.value))}
                   placeholder="0000 0000 0000 0000"
                   inputMode="numeric"
+                  maxLength={23}
                   required
                   data-testid="card-number"
                 />
@@ -562,6 +569,28 @@ export function AdminClientCreatePage() {
             </div>
           )}
         </section>
+
+        {error && (
+          <div
+            ref={errorRef}
+            className="alert alert--error"
+            data-testid="client-form-error"
+            role="alert"
+            tabIndex={-1}
+          >
+            <strong>{error}</strong>
+            {details.length > 0 && (
+              <ul className="error-details">
+                {details.map((detail) => (
+                  <li key={`${detail.field}-${detail.message}`}>
+                    {detail.field ? `${detail.field}: ` : ''}
+                    {detail.message}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         <div className="admin-form__actions">
           <Link to="/admin/clientes" className="btn btn--ghost">

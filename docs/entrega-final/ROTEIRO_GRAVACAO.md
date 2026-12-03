@@ -37,9 +37,9 @@
 | Telefone | (11) 98888-7766 |
 | E-mail | `marina.alves@demo.com` |
 | Senha | `Senha@123` |
-| Endereço residencial | Rua das Acácias, 120, Vila Mariana, São Paulo/SP, 04012-000 |
+| Endereço residencial | Rua Pelotas, 120, Vila Mariana, São Paulo/SP, 04012-000 |
 | Endereço de cobrança | mesmo endereço |
-| Endereço de entrega | Rua das Acácias, 120, Vila Mariana, São Paulo/SP, 04012-000 |
+| Endereço de entrega | Rua Pelotas, 120, Vila Mariana, São Paulo/SP, 04012-000 |
 | Cartão 1 (no cadastro) | Visa 4111 1111 1111 1111, titular MARINA ALVES, CVV 123 |
 | Cartão 2 (no perfil) | Mastercard 5555 5555 5555 4444, titular MARINA ALVES, CVV 123 |
 | Cartão 3 (no perfil) | Elo 6362 9700 0000 0000, titular MARINA ALVES, CVV 123 |
@@ -125,8 +125,8 @@ Transição para o sistema: “Agora vou operar o sistema pela interface, com um
 
 1. Login como `admin@demo.com`.
 2. Admin → Clientes → **Novo cliente**.
-3. Preencha todos os dados obrigatórios do cliente novo.
-4. Cadastre o endereço residencial, o de cobrança e o de entrega (São Paulo/SP).
+3. Preencha os dados obrigatórios — CPF e telefone são mascarados durante a digitação.
+4. No endereço residencial, digite o CEP **04012-000**: logradouro, bairro, cidade e UF são preenchidos automaticamente pelo ViaCEP. Complete número (120) e observações; cobrança e entrega reaproveitam o mesmo endereço.
 5. Marque “Cadastrar um cartão para este cliente” e informe o Visa •••• 1111.
 6. Salve e abra o dossiê do cliente.
 7. Mostre que o cliente foi criado com código `CLI-xxxx` e situação ativo.

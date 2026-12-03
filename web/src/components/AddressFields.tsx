@@ -1,4 +1,12 @@
-import { BRAZILIAN_STATES, RESIDENCE_TYPES, STREET_TYPES } from '../adminUtils';
+import { useRef, useState } from 'react';
+import {
+  BRAZILIAN_STATES,
+  digitsOnly,
+  formatCepInput,
+  RESIDENCE_TYPES,
+  STREET_TYPES,
+} from '../adminUtils';
+import { lookupCep } from '../cep';
 
 export type AddressFormValue = {
   residenceType: string;
@@ -32,10 +40,68 @@ export function emptyAddressForm(overrides: Partial<AddressFormValue> = {}): Add
 type AddressFieldsProps = {
   value: AddressFormValue;
   onChange: (field: keyof AddressFormValue, value: string) => void;
+  /** Aplica vários campos de uma vez (usado pelo preenchimento por CEP). */
+  onFill?: (patch: Partial<AddressFormValue>) => void;
   idPrefix: string;
 };
 
-export function AddressFields({ value, onChange, idPrefix }: AddressFieldsProps) {
+type CepStatus = 'idle' | 'loading' | 'notfound' | 'error';
+
+export function AddressFields({ value, onChange, onFill, idPrefix }: AddressFieldsProps) {
+  const [cepStatus, setCepStatus] = useState<CepStatus>('idle');
+  const pendingCep = useRef<string | null>(null);
+
+  function handleZipChange(raw: string) {
+    const masked = formatCepInput(raw);
+    onChange('zipCode', masked);
+
+    const digits = digitsOnly(masked);
+    if (digits.length !== 8) {
+      pendingCep.current = null;
+      setCepStatus('idle');
+      return;
+    }
+    if (pendingCep.current === digits) return;
+    pendingCep.current = digits;
+    void fillFromCep(digits);
+  }
+
+  async function fillFromCep(digits: string) {
+    setCepStatus('loading');
+    try {
+      const address = await lookupCep(digits);
+      if (pendingCep.current !== digits) return; // resposta antiga: o CEP já mudou
+      if (!address) {
+        setCepStatus('notfound');
+        return;
+      }
+
+      const patch: Partial<AddressFormValue> = {};
+      if (address.street) {
+        patch.streetType = address.streetType;
+        patch.street = address.street;
+      }
+      if (address.neighborhood) patch.neighborhood = address.neighborhood;
+      if (address.city) patch.city = address.city;
+      if (address.state) patch.state = address.state;
+
+      if (Object.keys(patch).length === 0) {
+        setCepStatus('notfound');
+        return;
+      }
+
+      if (onFill) {
+        onFill(patch);
+      } else {
+        (Object.keys(patch) as (keyof AddressFormValue)[]).forEach((field) => {
+          onChange(field, patch[field] as string);
+        });
+      }
+      setCepStatus('idle');
+    } catch {
+      if (pendingCep.current === digits) setCepStatus('error');
+    }
+  }
   return (
     <>
       <label className="field">
@@ -94,11 +160,24 @@ export function AddressFields({ value, onChange, idPrefix }: AddressFieldsProps)
         <input
           id={`${idPrefix}-zip`}
           value={value.zipCode}
-          onChange={(event) => onChange('zipCode', event.target.value)}
+          onChange={(event) => handleZipChange(event.target.value)}
           placeholder="00000-000"
+          inputMode="numeric"
+          maxLength={9}
           required
         />
       </label>
+      {cepStatus !== 'idle' && (
+        <p
+          className={`muted small field--span-2${cepStatus === 'notfound' || cepStatus === 'error' ? ' text-danger' : ''}`}
+          role="status"
+          data-testid={`${idPrefix}-cep-status`}
+        >
+          {cepStatus === 'loading' && 'Buscando endereço pelo CEP…'}
+          {cepStatus === 'notfound' && 'CEP não encontrado. Preencha o endereço manualmente.'}
+          {cepStatus === 'error' && 'Não foi possível consultar o CEP. Preencha o endereço manualmente.'}
+        </p>
+      )}
       <label className="field">
         <span>Cidade *</span>
         <input

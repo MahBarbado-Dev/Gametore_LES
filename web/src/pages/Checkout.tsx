@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, formatBRL, toCents } from '../api';
+import { formatCardNumberInput, formatCepInput } from '../adminUtils';
 import { useCart } from '../CartContext';
 import { CART_EXPIRED_NOTICE } from '../cartReservation';
+import { lookupCep } from '../cep';
 import { ReservationNotice } from '../components/ReservationNotice';
+import { couponValueLabel } from '../coupons';
 import type { CardInfo, Coupon, Order, ProfileData, Quote } from '../types';
 
 type NewAddressForm = {
@@ -96,6 +99,8 @@ export function Checkout() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [expiredNotice, setExpiredNotice] = useState(false);
+  const [cepStatus, setCepStatus] = useState<'idle' | 'loading' | 'notfound' | 'error'>('idle');
+  const cepSeq = useRef(0);
 
   useEffect(() => {
     refresh()
@@ -171,6 +176,38 @@ export function Checkout() {
 
   function setAddressField<K extends keyof NewAddressForm>(field: K, value: NewAddressForm[K]) {
     setNewAddress((current) => ({ ...current, [field]: value }));
+  }
+
+  async function handleZipChange(raw: string) {
+    const masked = formatCepInput(raw);
+    setAddressField('zipCode', masked);
+    const digits = masked.replace(/\D/g, '');
+    if (digits.length !== 8) {
+      setCepStatus('idle');
+      return;
+    }
+
+    const seq = ++cepSeq.current;
+    setCepStatus('loading');
+    try {
+      const address = await lookupCep(digits);
+      if (seq !== cepSeq.current) return;
+      if (!address) {
+        setCepStatus('notfound');
+        return;
+      }
+      setNewAddress((current) => ({
+        ...current,
+        streetType: address.streetType === 'Outro' ? current.streetType : address.streetType,
+        street: address.street || current.street,
+        neighborhood: address.neighborhood || current.neighborhood,
+        city: address.city || current.city,
+        state: address.state || current.state,
+      }));
+      setCepStatus('idle');
+    } catch {
+      if (seq === cepSeq.current) setCepStatus('error');
+    }
   }
 
   function toggleCoupon(coupon: Coupon) {
@@ -495,8 +532,10 @@ export function Checkout() {
                   <span>CEP *</span>
                   <input
                     value={newAddress.zipCode}
-                    onChange={(event) => setAddressField('zipCode', event.target.value)}
+                    onChange={(event) => handleZipChange(event.target.value)}
                     placeholder="00000-000"
+                    inputMode="numeric"
+                    maxLength={9}
                     data-testid="address-zip"
                   />
                 </label>
@@ -562,6 +601,18 @@ export function Checkout() {
               </div>
             )}
 
+            {addressMode === 'new' && cepStatus !== 'idle' && (
+              <p
+                role="status"
+                className={`muted small${cepStatus === 'notfound' || cepStatus === 'error' ? ' text-danger' : ''}`}
+                data-testid="checkout-cep-status"
+              >
+                {cepStatus === 'loading' && 'Buscando endereço pelo CEP…'}
+                {cepStatus === 'notfound' && 'CEP não encontrado. Preencha o endereço manualmente.'}
+                {cepStatus === 'error' && 'Não foi possível consultar o CEP agora. Preencha manualmente.'}
+              </p>
+            )}
+
             <p className="muted small">
               Frete: {quote && !quote.requiresAddress ? formatBRL(quote.shippingCents) : 'informe o endereço para calcular'}
               {quoteLoading && ' · calculando…'}
@@ -596,9 +647,9 @@ export function Checkout() {
                     />
                     <span className="coupon__code">{coupon.code}</span>
                     <span className={`tag ${coupon.type === 'TROCA' ? 'tag--green' : 'tag--blue'}`}>
-                      {coupon.type === 'TROCA' ? 'Troca' : 'Promocional'}
+                      {coupon.type === 'TROCA' ? 'Troca' : 'Desconto'}
                     </span>
-                    <strong>{formatBRL(coupon.valueCents)}</strong>
+                    <strong>{couponValueLabel(coupon)}</strong>
                   </label>
                 ))}
               </div>
@@ -717,9 +768,12 @@ export function Checkout() {
                   <span>Número do cartão *</span>
                   <input
                     value={newCard.number}
-                    onChange={(event) => setNewCard((current) => ({ ...current, number: event.target.value }))}
+                    onChange={(event) =>
+                      setNewCard((current) => ({ ...current, number: formatCardNumberInput(event.target.value) }))
+                    }
                     placeholder="0000 0000 0000 0000"
                     inputMode="numeric"
+                    maxLength={23}
                     data-testid="new-card-number"
                   />
                 </label>

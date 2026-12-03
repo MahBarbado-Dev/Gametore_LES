@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { Prisma } from '@prisma/client';
+import { randomBytes } from 'node:crypto';
+import { Prisma, type Coupon } from '@prisma/client';
 import { z } from 'zod';
 import { audit } from '../audit';
 import { ApiError } from '../errors';
@@ -38,6 +39,54 @@ const inactivateSchema = z.object({
     .optional()
     .or(z.literal('')),
 });
+
+const issueCouponSchema = z
+  .object({
+    type: z.enum(['TROCA', 'DESCONTO'], {
+      errorMap: () => ({ message: 'Escolha o tipo de cupom: troca ou desconto.' }),
+    }),
+    valueType: z.enum(['VALOR', 'PORCENTAGEM']).optional().default('VALOR'),
+    valueCents: z
+      .number()
+      .int('O valor do cupom deve ser informado em centavos.')
+      .positive('O valor do cupom deve ser maior que zero.')
+      .optional(),
+    percent: z
+      .number()
+      .int('O percentual deve ser um número inteiro.')
+      .min(1, 'O percentual deve ser de pelo menos 1%.')
+      .max(100, 'O percentual não pode passar de 100%.')
+      .optional(),
+  })
+  .superRefine((body, ctx) => {
+    if (body.valueType === 'VALOR' && !body.valueCents) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['valueCents'],
+        message: 'Informe o valor do cupom em reais.',
+      });
+    }
+    if (body.valueType === 'PORCENTAGEM') {
+      if (body.type !== 'DESCONTO') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['valueType'],
+          message: 'Cupom de troca só pode ter valor em reais.',
+        });
+      }
+      if (!body.percent) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['percent'],
+          message: 'Informe o percentual de desconto.',
+        });
+      }
+    }
+  });
+
+function randomCouponCode(prefix: string) {
+  return `${prefix}-${randomBytes(3).toString('hex').toUpperCase()}`;
+}
 
 function addressFields(input: AddressInput) {
   return {
@@ -223,6 +272,8 @@ adminClientsRouter.get('/:id', async (req, res) => {
         id: coupon.id,
         code: coupon.code,
         type: coupon.type,
+        valueType: coupon.valueType,
+        percent: coupon.percent,
         valueCents: coupon.valueCents,
         status: coupon.status,
         expiresAt: coupon.expiresAt,
@@ -387,5 +438,65 @@ adminClientsRouter.patch('/:id/reactivate', async (req, res) => {
   });
 
   res.json({ client: clientSnapshot(updated) });
+});
+
+adminClientsRouter.post('/:id/coupons', async (req, res) => {
+  const client = await findClient(req.params.id);
+  if (!client.active) {
+    throw new ApiError(409, 'Reative o cliente antes de emitir cupons.');
+  }
+
+  const body = issueCouponSchema.parse(req.body);
+  const codePrefix = body.type === 'TROCA' ? 'TROCA' : 'DESC';
+
+  let created: Coupon | null = null;
+  for (let attempt = 0; attempt < 5 && !created; attempt += 1) {
+    try {
+      created = await prisma.coupon.create({
+        data: {
+          code: randomCouponCode(codePrefix),
+          type: body.type === 'TROCA' ? 'TROCA' : 'PROMOCIONAL',
+          valueType: body.valueType,
+          valueCents: body.valueType === 'VALOR' ? body.valueCents! : 0,
+          percent: body.valueType === 'PORCENTAGEM' ? body.percent! : null,
+          ownerId: client.id,
+        },
+      });
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+    }
+  }
+  if (!created) {
+    throw new ApiError(500, 'Não foi possível gerar um código de cupom. Tente novamente.');
+  }
+
+  await audit(prisma, {
+    userId: req.user!.id,
+    action: 'COUPON_ISSUED',
+    entity: 'Client',
+    entityId: client.id,
+    after: {
+      couponId: created.id,
+      code: created.code,
+      type: created.type,
+      valueType: created.valueType,
+      valueCents: created.valueCents,
+      percent: created.percent,
+    },
+  });
+
+  res.status(201).json({
+    coupon: {
+      id: created.id,
+      code: created.code,
+      type: created.type,
+      valueType: created.valueType,
+      percent: created.percent,
+      valueCents: created.valueCents,
+      status: created.status,
+      expiresAt: created.expiresAt,
+      createdAt: created.createdAt,
+    },
+  });
 });
 

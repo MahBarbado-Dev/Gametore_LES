@@ -46,11 +46,62 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   ORDER_EXCHANGE_UPDATED: 'Troca atualizada',
   PRODUCT_STOCK_INCREMENTED: 'Estoque recomposto por troca',
   COUPON_USED: 'Cupom utilizado',
+  COUPON_ISSUED: 'Cupom emitido pelo administrador',
   EXCHANGE_COUPON_CREATED: 'Cupom de troca gerado',
 };
 
 export function digitsOnly(value: string): string {
   return value.replace(/\D/g, '');
+}
+
+/** Formata o CPF enquanto o usuário digita (máscara 000.000.000-00). */
+export function formatCpfInput(value: string): string {
+  const digits = digitsOnly(value).slice(0, 11);
+  if (digits.length <= 3) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 3)}.${digits.slice(3)}`;
+  if (digits.length <= 9) return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}`;
+  return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
+}
+
+/** Formata o telefone enquanto o usuário digita, conforme o tipo escolhido. */
+export function formatPhoneInput(value: string, phoneType = 'Celular'): string {
+  const isMobile = phoneType === 'Celular';
+  const digits = digitsOnly(value).slice(0, isMobile ? 9 : 8);
+  const prefix = isMobile ? 5 : 4;
+  if (digits.length <= prefix) return digits;
+  return `${digits.slice(0, prefix)}-${digits.slice(prefix)}`;
+}
+
+/** Formata o CEP enquanto o usuário digita (máscara 00000-000). */
+export function formatCepInput(value: string): string {
+  const digits = digitsOnly(value).slice(0, 8);
+  if (digits.length <= 5) return digits;
+  return `${digits.slice(0, 5)}-${digits.slice(5)}`;
+}
+
+/** Formata o número do cartão em blocos de 4 dígitos, sem validar o número. */
+export function formatCardNumberInput(value: string): string {
+  const digits = digitsOnly(value).slice(0, 19);
+  return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+}
+
+/** Separa o tipo de logradouro ("Avenida Paulista" vira "Avenida" + "Paulista"). */
+export function splitStreetType(logradouro: string): { streetType: string; street: string } {
+  const trimmed = logradouro.trim();
+  const match = trimmed.match(/^(avenida|av\.?|rua|r\.?|alameda|al\.?|rodovia|rod\.?)\s+(.+)$/i);
+  if (!match) return { streetType: 'Outro', street: trimmed };
+  const prefix = match[1].toLowerCase().replace(/\.$/, '');
+  const names: Record<string, string> = {
+    avenida: 'Avenida',
+    av: 'Avenida',
+    rua: 'Rua',
+    r: 'Rua',
+    alameda: 'Alameda',
+    al: 'Alameda',
+    rodovia: 'Rodovia',
+    rod: 'Rodovia',
+  };
+  return { streetType: names[prefix] ?? 'Outro', street: match[2].trim() };
 }
 
 export function formatCpf(cpf: string | null | undefined): string {

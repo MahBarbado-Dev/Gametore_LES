@@ -72,7 +72,8 @@ export const clientBaseSchema = z.object({
   ranking: z.coerce
     .number()
     .int('Ranking deve ser um número inteiro.')
-    .min(0, 'Ranking não pode ser negativo.'),
+    .min(0, 'Ranking não pode ser negativo.')
+    .default(0),
 });
 
 const clientAddressInputSchema = addressBaseSchema.extend({
@@ -157,6 +158,12 @@ export const orderStatusUpdateSchema = z.object({
 
 export const exchangeRequestSchema = z.object({
   reason: z.string().trim().max(300).optional().or(z.literal('')),
+  quantity: z
+    .coerce.number()
+    .int('A quantidade em troca deve ser um número inteiro.')
+    .min(1, 'Escolha pelo menos uma unidade para trocar.')
+    .max(99, 'Quantidade de troca inválida.')
+    .optional(),
 });
 
 export const exchangeClientUpdateSchema = z.object({

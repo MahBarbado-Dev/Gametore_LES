@@ -125,7 +125,9 @@ model Coupon {
   id         String    @id @default(cuid())
   code       String    @unique
   type       String // TROCA | PROMOCIONAL
+  valueType  String    @default("VALOR") // VALOR | PORCENTAGEM
   valueCents Int
+  percent    Int?
   status     String    @default("DISPONIVEL") // DISPONIVEL | USADO
   ownerId    String?
   expiresAt  DateTime?
@@ -207,6 +209,7 @@ model OrderItem {
   totalCents     Int
 
   exchangeStatus      String    @default("NENHUMA")
+  exchangeQuantity    Int       @default(0)
   exchangeReason      String?
   exchangeRequestedAt DateTime?
   exchangeUpdatedAt   DateTime?

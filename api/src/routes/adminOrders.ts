@@ -140,6 +140,7 @@ adminOrdersRouter.get('/exchanges', async (req, res) => {
         id: item.id,
         title: item.title,
         quantity: item.quantity,
+        exchangeQuantity: item.exchangeQuantity,
         totalCents: item.totalCents,
         exchangeStatus: item.exchangeStatus,
         exchangeReason: item.exchangeReason,
@@ -199,6 +200,10 @@ adminOrdersRouter.patch('/:orderId/items/:itemId/exchange', async (req, res) => 
 
   assertExchangeTransition(item.exchangeStatus, data.status);
   const restock = data.status === 'ITEM_RECEBIDO' && data.restock === true;
+  // Pedidos antigos não têm a quantidade de troca gravada: nesse caso repõe o item inteiro.
+  const restockQuantity = item.exchangeQuantity > 0 ? item.exchangeQuantity : item.quantity;
+  // Cupom de troca gerado no recebimento: vale o preço unitário × unidades trocadas.
+  const exchangeCouponCents = item.unitPriceCents * restockQuantity;
   const updatedAt = new Date();
 
   await prisma.$transaction(async (tx) => {
@@ -208,6 +213,9 @@ adminOrdersRouter.patch('/:orderId/items/:itemId/exchange', async (req, res) => 
         exchangeStatus: data.status,
         exchangeUpdatedAt: updatedAt,
         ...(data.status === 'ITEM_RECEBIDO' ? { exchangeRestocked: restock } : {}),
+        ...(data.status === 'ITEM_RECEBIDO' && item.exchangeQuantity === 0
+          ? { exchangeQuantity: restockQuantity }
+          : {}),
       },
     });
     if (updated.count !== 1) {
@@ -217,7 +225,7 @@ adminOrdersRouter.patch('/:orderId/items/:itemId/exchange', async (req, res) => 
     if (restock) {
       await tx.product.update({
         where: { id: item.productId },
-        data: { stock: { increment: item.quantity } },
+        data: { stock: { increment: restockQuantity } },
       });
       await audit(tx, {
         userId: req.user!.id,
@@ -226,9 +234,34 @@ adminOrdersRouter.patch('/:orderId/items/:itemId/exchange', async (req, res) => 
         entityId: item.productId,
         before: { stock: item.product.stock },
         after: {
-          stock: item.product.stock + item.quantity,
+          stock: item.product.stock + restockQuantity,
           order: item.order.number,
           item: item.title,
+          quantity: restockQuantity,
+        },
+      });
+    }
+
+    if (data.status === 'ITEM_RECEBIDO' && exchangeCouponCents > 0) {
+      const coupon = await tx.coupon.create({
+        data: {
+          code: `TROCA-${item.order.number}-${item.id.slice(-6).toUpperCase()}`,
+          type: 'TROCA',
+          valueCents: exchangeCouponCents,
+          ownerId: item.order.userId,
+        },
+      });
+      await audit(tx, {
+        userId: req.user!.id,
+        action: 'EXCHANGE_COUPON_CREATED',
+        entity: 'Coupon',
+        entityId: coupon.id,
+        after: {
+          code: coupon.code,
+          valueCents: coupon.valueCents,
+          order: item.order.number,
+          item: item.title,
+          quantity: restockQuantity,
         },
       });
     }
@@ -239,7 +272,7 @@ adminOrdersRouter.patch('/:orderId/items/:itemId/exchange', async (req, res) => 
       entity: 'OrderItem',
       entityId: item.id,
       before: { status: item.exchangeStatus },
-      after: { status: data.status, restock, order: item.order.number },
+      after: { status: data.status, restock, quantity: restockQuantity, order: item.order.number },
     });
   });
 

@@ -103,6 +103,8 @@ profileRouter.get('/', async (req, res) => {
       id: coupon.id,
       code: coupon.code,
       type: coupon.type,
+      valueType: coupon.valueType,
+      percent: coupon.percent,
       valueCents: coupon.valueCents,
       expiresAt: coupon.expiresAt,
     })),

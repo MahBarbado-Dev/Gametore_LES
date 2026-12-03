@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { api, ApiClientError, formatBRL, formatDate } from '../../api';
+import { api, ApiClientError, formatBRL, formatDate, toCents } from '../../api';
 import {
   ADDRESS_TYPE_LABELS,
   ADDRESS_TYPE_TAG_CLASS,
-  AUDIT_ACTION_LABELS,
+  digitsOnly,
   formatAddressLine,
   formatCpf,
   formatDateOnly,
   formatPhone,
 } from '../../adminUtils';
 import { StatusBadge } from '../../components/StatusBadge';
+import { couponValueLabel } from '../../coupons';
 import type { AddressType, AdminClientDetail } from '../../types';
 
 function describeError(error: unknown, fallback: string): string {
@@ -21,6 +22,56 @@ function describeError(error: unknown, fallback: string): string {
     return error.message;
   }
   return error instanceof Error ? error.message : fallback;
+}
+
+type ClientAddress = AdminClientDetail['addresses'][number];
+
+const ADDRESS_TYPE_ORDER: Record<AddressType, number> = {
+  RESIDENCIAL: 0,
+  COBRANCA: 1,
+  ENTREGA: 2,
+};
+
+// Endereços idênticos cadastrados para tipos diferentes (ex.: "usar o mesmo
+// endereço" na criação) são exibidos uma única vez, com todas as marcações.
+function addressSignature(address: ClientAddress): string {
+  return [
+    address.residenceType,
+    address.streetType,
+    address.street,
+    address.number,
+    address.neighborhood,
+    address.zipCode,
+    address.city,
+    address.state,
+    address.country,
+    address.notes ?? '',
+  ]
+    .map((value) => value.trim().toLowerCase())
+    .join('|');
+}
+
+function groupAddresses(addresses: ClientAddress[]) {
+  const sorted = [...addresses].sort((a, b) => ADDRESS_TYPE_ORDER[a.type] - ADDRESS_TYPE_ORDER[b.type]);
+  const groups = new Map<
+    string,
+    { address: ClientAddress; types: AddressType[]; label: string }
+  >();
+  for (const address of sorted) {
+    const key = addressSignature(address);
+    const customLabel =
+      address.label.trim().toLowerCase() !== ADDRESS_TYPE_LABELS[address.type].toLowerCase()
+        ? address.label
+        : '';
+    const existing = groups.get(key);
+    if (existing) {
+      if (!existing.types.includes(address.type)) existing.types.push(address.type);
+      if (!existing.label && customLabel) existing.label = customLabel;
+    } else {
+      groups.set(key, { address, types: [address.type], label: customLabel });
+    }
+  }
+  return [...groups.values()];
 }
 
 export function AdminClientDetailPage() {
@@ -38,6 +89,14 @@ export function AdminClientDetailPage() {
 
   const [showInactivate, setShowInactivate] = useState(false);
   const [reason, setReason] = useState('');
+
+  const [showCouponForm, setShowCouponForm] = useState(false);
+  const [couponType, setCouponType] = useState<'TROCA' | 'DESCONTO'>('TROCA');
+  const [couponValueType, setCouponValueType] = useState<'VALOR' | 'PORCENTAGEM'>('VALOR');
+  const [couponValue, setCouponValue] = useState('');
+  const [couponPercent, setCouponPercent] = useState('');
+  const [couponSubmitting, setCouponSubmitting] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -86,14 +145,51 @@ export function AdminClientDetailPage() {
     }
   }
 
+  async function issueCoupon(event: FormEvent) {
+    event.preventDefault();
+    setCouponError(null);
+    setNotice(null);
+
+    let body: Record<string, unknown>;
+    if (couponValueType === 'PORCENTAGEM') {
+      const percent = Number(digitsOnly(couponPercent).slice(0, 3));
+      if (!Number.isInteger(percent) || percent < 1 || percent > 100) {
+        setCouponError('Informe o percentual de desconto entre 1% e 100%.');
+        return;
+      }
+      body = { type: 'DESCONTO', valueType: 'PORCENTAGEM', percent };
+    } else {
+      const valueCents = toCents(couponValue);
+      if (!Number.isFinite(valueCents) || valueCents <= 0) {
+        setCouponError('Informe o valor do cupom em reais (ex.: 50,00).');
+        return;
+      }
+      body = { type: couponType, valueType: 'VALOR', valueCents };
+    }
+
+    setCouponSubmitting(true);
+    try {
+      const data = await api<{ coupon: { code: string; valueType: string; percent: number | null; valueCents: number } }>(
+        `/admin/clients/${id}/coupons`,
+        { method: 'POST', body },
+      );
+      setShowCouponForm(false);
+      setCouponValue('');
+      setCouponPercent('');
+      setNotice(`Cupom ${data.coupon.code} emitido com sucesso (${couponValueLabel(data.coupon)}).`);
+      await load();
+    } catch (error) {
+      setCouponError(describeError(error, 'Não foi possível emitir o cupom.'));
+    } finally {
+      setCouponSubmitting(false);
+    }
+  }
+
   if (loading) return <p className="muted">Carregando cliente…</p>;
   if (loadError) return <p className="alert alert--error">{loadError}</p>;
   if (!client) return <p className="alert alert--error">Cliente não encontrado.</p>;
 
-  const orderedAddresses = [...client.addresses].sort((a, b) => {
-    const order: Record<AddressType, number> = { RESIDENCIAL: 0, COBRANCA: 1, ENTREGA: 2 };
-    return order[a.type] - order[b.type];
-  });
+  const groupedAddresses = groupAddresses(client.addresses);
 
   return (
     <section>
@@ -255,23 +351,26 @@ export function AdminClientDetailPage() {
           <div>
             <h2>Endereços</h2>
             <p className="muted small">
-              O cliente mantém ao menos um endereço residencial, de cobrança e de entrega.
+              Endereços cadastrados. Quando o mesmo endereço é usado para mais de um tipo, ele
+              aparece uma única vez com as marcações correspondentes.
             </p>
           </div>
         </header>
 
-        {orderedAddresses.length === 0 ? (
+        {groupedAddresses.length === 0 ? (
           <p className="muted">Nenhum endereço cadastrado.</p>
         ) : (
           <ul className="plain-list">
-            {orderedAddresses.map((address) => (
+            {groupedAddresses.map(({ address, types, label }) => (
               <li className="admin-item" key={address.id} data-testid="admin-address">
                 <div className="admin-item__body">
                   <div className="admin-item__title">
-                    <strong>{address.label}</strong>
-                    <span className={`tag ${ADDRESS_TYPE_TAG_CLASS[address.type]}`}>
-                      {ADDRESS_TYPE_LABELS[address.type]}
-                    </span>
+                    {label && <strong>{label}</strong>}
+                    {types.map((type) => (
+                      <span key={type} className={`tag ${ADDRESS_TYPE_TAG_CLASS[type]}`}>
+                        {ADDRESS_TYPE_LABELS[type]}
+                      </span>
+                    ))}
                   </div>
                   <span className="muted small">{formatAddressLine(address)}</span>
                 </div>
@@ -363,7 +462,105 @@ export function AdminClientDetailPage() {
             <h2>Cupons</h2>
             <p className="muted small">Cupons de troca e promoções geradas para o cliente.</p>
           </div>
+          <button
+            type="button"
+            className="btn btn--primary btn--sm"
+            onClick={() => {
+              setShowCouponForm((current) => !current);
+              setCouponError(null);
+            }}
+            data-testid="coupon-add"
+          >
+            {showCouponForm ? 'Cancelar' : 'Adicionar cupom'}
+          </button>
         </header>
+
+        {showCouponForm && (
+          <form className="admin-inline-form" onSubmit={issueCoupon} data-testid="coupon-form">
+            <div className="form-grid">
+              <label className="field">
+                <span>Tipo de cupom *</span>
+                <select
+                  value={couponType}
+                  onChange={(event) => {
+                    const type = event.target.value as 'TROCA' | 'DESCONTO';
+                    setCouponType(type);
+                    if (type === 'TROCA') setCouponValueType('VALOR');
+                  }}
+                  data-testid="coupon-type"
+                >
+                  <option value="TROCA">Cupom de troca</option>
+                  <option value="DESCONTO">Cupom de desconto</option>
+                </select>
+              </label>
+
+              {couponType === 'DESCONTO' && (
+                <label className="field">
+                  <span>Forma do desconto *</span>
+                  <select
+                    value={couponValueType}
+                    onChange={(event) => setCouponValueType(event.target.value as 'VALOR' | 'PORCENTAGEM')}
+                    data-testid="coupon-value-type"
+                  >
+                    <option value="VALOR">Valor em reais (R$)</option>
+                    <option value="PORCENTAGEM">Percentual (%)</option>
+                  </select>
+                </label>
+              )}
+
+              {couponValueType === 'PORCENTAGEM' ? (
+                <label className="field">
+                  <span>Percentual de desconto *</span>
+                  <input
+                    value={couponPercent}
+                    onChange={(event) => setCouponPercent(digitsOnly(event.target.value).slice(0, 3))}
+                    inputMode="numeric"
+                    placeholder="Ex.: 15"
+                    maxLength={3}
+                    data-testid="coupon-percent"
+                  />
+                </label>
+              ) : (
+                <label className="field">
+                  <span>Valor do cupom (R$) *</span>
+                  <input
+                    value={couponValue}
+                    onChange={(event) => setCouponValue(event.target.value)}
+                    inputMode="decimal"
+                    placeholder="Ex.: 50,00"
+                    data-testid="coupon-value"
+                  />
+                </label>
+              )}
+            </div>
+            <p className="muted small">
+              {couponType === 'TROCA'
+                ? 'O cupom de troca é vinculado ao cliente e pode ser usado como crédito nas próximas compras.'
+                : 'O cupom de desconto fica disponível no perfil do cliente. Um cupom promocional por compra (RN0033).'}
+            </p>
+            {couponError && (
+              <p className="alert alert--error" role="alert" data-testid="coupon-form-error">
+                {couponError}
+              </p>
+            )}
+            <div className="admin-form__actions">
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={() => {
+                  setShowCouponForm(false);
+                  setCouponError(null);
+                }}
+              >
+                Cancelar
+              </button>
+              <button type="submit" className="btn btn--primary" disabled={couponSubmitting} data-testid="coupon-submit">
+                {couponSubmitting ? 'Emitindo…' : 'Emitir cupom'}
+              </button>
+            </div>
+          </form>
+        )}
+
         {client.coupons.length === 0 ? (
           <p className="muted">Nenhum cupom vinculado.</p>
         ) : (
@@ -374,52 +571,17 @@ export function AdminClientDetailPage() {
                   <div className="admin-item__title">
                     <strong>{coupon.code}</strong>
                     <span className={`tag ${coupon.type === 'TROCA' ? 'tag--green' : 'tag--blue'}`}>
-                      {coupon.type === 'TROCA' ? 'Troca' : 'Promocional'}
+                      {coupon.type === 'TROCA' ? 'Troca' : 'Desconto'}
                     </span>
                     <span className={`tag ${coupon.status === 'DISPONIVEL' ? 'tag--green' : 'tag--red'}`}>
                       {coupon.status}
                     </span>
                   </div>
                   <span className="muted small">
-                    {formatBRL(coupon.valueCents)} · emitido em {formatDate(coupon.createdAt)}
+                    {couponValueLabel(coupon)} · emitido em {formatDate(coupon.createdAt)}
                     {coupon.expiresAt ? ` · expira em ${formatDateOnly(coupon.expiresAt)}` : ''}
                   </span>
                 </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="panel admin-section">
-        <header className="panel__header">
-          <div>
-            <h2>Histórico de auditoria</h2>
-            <p className="muted small">Últimas 20 operações registradas para este cliente.</p>
-          </div>
-        </header>
-        {client.auditLogs.length === 0 ? (
-          <p className="muted">Nenhuma operação registrada.</p>
-        ) : (
-          <ul className="admin-timeline">
-            {client.auditLogs.map((log) => (
-              <li key={log.id} data-testid="admin-audit">
-                <div className="admin-timeline__head">
-                  <strong>{AUDIT_ACTION_LABELS[log.action] ?? log.action}</strong>
-                  <span className="muted small">{formatDate(log.createdAt)}</span>
-                </div>
-                <span className="muted small">Por {log.actorName}</span>
-                {(log.before !== null || log.after !== null) && (
-                  <details className="admin-audit-details">
-                    <summary>Ver antes/depois</summary>
-                    {log.before !== null && (
-                      <pre>Antes: {JSON.stringify(log.before, null, 2)}</pre>
-                    )}
-                    {log.after !== null && (
-                      <pre>Depois: {JSON.stringify(log.after, null, 2)}</pre>
-                    )}
-                  </details>
-                )}
               </li>
             ))}
           </ul>

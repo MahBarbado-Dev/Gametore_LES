@@ -7,7 +7,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
  *   1. login do administrador;
  *   2. abertura da área de clientes;
  *   3. preenchimento dos dados pessoais;
- *   4. contato e ranking;
+ *   4. contato (DDD e telefone);
  *   5. senha de acesso do novo cliente;
  *   6. endereço residencial (cobrança e entrega reaproveitam o mesmo endereço);
  *   7. cadastro concluído, com o código gerado pelo sistema;
@@ -40,7 +40,6 @@ const NOVO_CLIENTE = {
   nascimento: '1995-04-12',
   ddd: '11',
   telefone: '988887777',
-  ranking: '15',
   senha: 'Marina@123',
   residencia: 'Apartamento',
   logradouroTipo: 'Avenida',
@@ -201,12 +200,11 @@ test('cadastro de cliente no admin: novo usuário, endereço e login com a conta
     await pausa(page, 900);
   });
 
-  await test.step('4. Contato e ranking', async () => {
-    await etapa(page, 4, 'Telefone e ranking');
+  await test.step('4. Contato', async () => {
+    await etapa(page, 4, 'Telefone de contato');
 
     await digitar(page, page.getByTestId('client-phonearea'), NOVO_CLIENTE.ddd);
     await digitar(page, page.getByTestId('client-phonenumber'), NOVO_CLIENTE.telefone);
-    await preencher(page, page.getByTestId('client-ranking'), NOVO_CLIENTE.ranking);
     await pausa(page, 800);
   });
 

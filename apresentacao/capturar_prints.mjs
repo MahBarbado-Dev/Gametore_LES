@@ -96,7 +96,7 @@ await page.getByTestId('ai-chat-input').waitFor({ timeout: 30000 });
 await page.getByTestId('ai-chat-input').fill('Quero um jogo de corrida para jogar com amigos. O que você recomenda?');
 await page.getByTestId('ai-send').click();
 await page.getByTestId('ai-message-assistant').first().waitFor({ timeout: 90000 });
-await page.getByTestId('ai-suggestion').first().waitFor({ timeout: 30000 });
+await page.getByTestId('ai-rec').first().waitFor({ timeout: 30000 });
 await page.waitForTimeout(900);
 await shot('e5-implementacao.png', { height: 980, scroll: 0 });
 

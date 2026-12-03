@@ -84,6 +84,8 @@ export type Coupon = {
   id: string;
   code: string;
   type: 'TROCA' | 'PROMOCIONAL';
+  valueType?: 'VALOR' | 'PORCENTAGEM';
+  percent?: number | null;
   valueCents: number;
   expiresAt?: string | null;
 };
@@ -141,6 +143,7 @@ export type OrderItem = {
   quantity: number;
   totalCents: number;
   exchangeStatus: ExchangeStatus;
+  exchangeQuantity?: number;
   exchangeReason: string | null;
   exchangeRequestedAt: string | null;
   exchangeUpdatedAt: string | null;
@@ -169,7 +172,14 @@ export type Order = {
   address: Omit<Address, 'id' | 'label'>;
   items: OrderItem[];
   cardPayments: CardPayment[];
-  coupons: { id: string; code: string; type: string; valueCents: number }[];
+  coupons: {
+    id: string;
+    code: string;
+    type: string;
+    valueType?: string | null;
+    percent?: number | null;
+    valueCents: number;
+  }[];
   generatedCoupon: { id: string; code: string; valueCents: number; type: string } | null;
 };
 
@@ -210,6 +220,7 @@ export type AdminExchangeItem = {
   id: string;
   title: string;
   quantity: number;
+  exchangeQuantity?: number;
   totalCents: number;
   exchangeStatus: ExchangeStatus;
   exchangeReason: string | null;
@@ -264,6 +275,8 @@ export type AdminCoupon = {
   id: string;
   code: string;
   type: string;
+  valueType?: string | null;
+  percent?: number | null;
   valueCents: number;
   status: string;
   expiresAt: string | null;

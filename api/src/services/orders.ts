@@ -312,7 +312,8 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
       include: orderInclude,
     });
 
-    for (const coupon of plan.coupons) {
+    for (const line of plan.lines) {
+      const coupon = line.coupon;
       const updated = await tx.coupon.updateMany({
         where: { id: coupon.id, status: 'DISPONIVEL' },
         data: { status: 'USADO', usedAt: new Date() },
@@ -321,7 +322,7 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
         throw new ApiError(409, `O cupom ${coupon.code} acabou de ser utilizado. Tente novamente.`);
       }
       await tx.couponUsage.create({
-        data: { orderId: order.id, couponId: coupon.id, valueCents: coupon.valueCents },
+        data: { orderId: order.id, couponId: coupon.id, valueCents: line.valueCents },
       });
       await audit(tx, {
         userId,
@@ -329,7 +330,7 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
         entity: 'Coupon',
         entityId: coupon.id,
         before: { status: coupon.status, code: coupon.code },
-        after: { status: 'USADO', order: number },
+        after: { status: 'USADO', order: number, valueCents: line.valueCents },
       });
     }
 
@@ -428,6 +429,7 @@ export function serializeOrder(order: FullOrder) {
       quantity: item.quantity,
       totalCents: item.totalCents,
       exchangeStatus: item.exchangeStatus,
+      exchangeQuantity: item.exchangeQuantity,
       exchangeReason: item.exchangeReason,
       exchangeRequestedAt: item.exchangeRequestedAt,
       exchangeUpdatedAt: item.exchangeUpdatedAt,
@@ -444,6 +446,8 @@ export function serializeOrder(order: FullOrder) {
       id: usage.id,
       code: usage.coupon.code,
       type: usage.coupon.type,
+      valueType: usage.coupon.valueType,
+      percent: usage.coupon.percent,
       valueCents: usage.valueCents,
     })),
     generatedCoupon: order.generatedExchange

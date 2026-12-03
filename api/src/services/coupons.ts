@@ -9,8 +9,18 @@ type CouponReader = {
 
 export interface CouponPlan {
   coupons: Coupon[];
+  lines: { coupon: Coupon; valueCents: number }[];
   appliedCents: number;
   exchangeCents: number;
+}
+
+/** Valor efetivo do cupom: fixo em centavos ou percentual sobre o total da compra. */
+export function couponValueCents(coupon: Coupon, totalCents: number): number {
+  if (coupon.valueType === 'PORCENTAGEM') {
+    const percent = coupon.percent ?? 0;
+    return Math.floor((totalCents * percent) / 100);
+  }
+  return coupon.valueCents;
 }
 
 export async function planCoupons(
@@ -21,7 +31,7 @@ export async function planCoupons(
 ): Promise<CouponPlan> {
   const uniqueIds = [...new Set(couponIds)];
   if (uniqueIds.length === 0) {
-    return { coupons: [], appliedCents: 0, exchangeCents: 0 };
+    return { coupons: [], lines: [], appliedCents: 0, exchangeCents: 0 };
   }
 
   const coupons = await db.coupon.findMany({ where: { id: { in: uniqueIds } } });
@@ -57,20 +67,27 @@ export async function planCoupons(
   // disso seria desnecessário (é exatamente o caso dos 3 cupons do DRS).
   let sumCents = 0;
   let covered = false;
-  for (const coupon of [...coupons].sort((a, b) => b.valueCents - a.valueCents)) {
+  const lines: { coupon: Coupon; valueCents: number }[] = [];
+  const ordered = [...coupons]
+    .map((coupon) => ({ coupon, valueCents: couponValueCents(coupon, totalCents) }))
+    .sort((a, b) => b.valueCents - a.valueCents);
+
+  for (const line of ordered) {
     if (covered) {
       throw new ApiError(
         400,
-        `O cupom ${coupon.code} é desnecessário nesta compra (RN0036). Remova os cupons que excedem o valor do pedido.`,
+        `O cupom ${line.coupon.code} é desnecessário nesta compra (RN0036). Remova os cupons que excedem o valor do pedido.`,
       );
     }
-    sumCents += coupon.valueCents;
+    lines.push(line);
+    sumCents += line.valueCents;
     if (sumCents >= totalCents) covered = true;
   }
 
   const appliedCents = Math.min(sumCents, totalCents);
   return {
     coupons,
+    lines,
     appliedCents,
     exchangeCents: sumCents - appliedCents,
   };

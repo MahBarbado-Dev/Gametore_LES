@@ -1,19 +1,23 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '../AuthContext';
-import { api, ApiClientError, formatBRL } from '../api';
+import { api, ApiClientError } from '../api';
 import {
   ADDRESS_TYPE_LABELS,
   ADDRESS_TYPE_OPTIONS,
   ADDRESS_TYPE_TAG_CLASS,
   digitsOnly,
   formatAddressLine,
+  formatCardNumberInput,
   formatCpf,
+  formatCpfInput,
   formatDateOnly,
   formatPhone,
+  formatPhoneInput,
   GENDERS,
   PHONE_TYPES,
 } from '../adminUtils';
 import { AddressFields, emptyAddressForm, type AddressFormValue } from '../components/AddressFields';
+import { couponValueLabel } from '../coupons';
 import type { AddressType, ProfileData } from '../types';
 
 type PersonalForm = {
@@ -381,8 +385,14 @@ export function ProfilePage() {
                   <span>CPF *</span>
                   <input
                     value={personal.cpf}
-                    onChange={(event) => setPersonal({ ...personal, cpf: event.target.value })}
+                    onChange={(event) =>
+                      setPersonal((current) =>
+                        current ? { ...current, cpf: formatCpfInput(event.target.value) } : current,
+                      )
+                    }
                     required
+                    inputMode="numeric"
+                    maxLength={14}
                     data-testid="profile-cpf"
                   />
                 </label>
@@ -414,7 +424,18 @@ export function ProfilePage() {
                   <span>Tipo de telefone *</span>
                   <select
                     value={personal.phoneType}
-                    onChange={(event) => setPersonal({ ...personal, phoneType: event.target.value })}
+                    onChange={(event) => {
+                      const phoneType = event.target.value;
+                      setPersonal((current) =>
+                        current
+                          ? {
+                              ...current,
+                              phoneType,
+                              phoneNumber: formatPhoneInput(current.phoneNumber, phoneType),
+                            }
+                          : current,
+                      );
+                    }}
                     data-testid="profile-phonetype"
                   >
                     {PHONE_TYPES.map((type) => (
@@ -426,8 +447,15 @@ export function ProfilePage() {
                   <span>DDD *</span>
                   <input
                     value={personal.phoneArea}
-                    onChange={(event) => setPersonal({ ...personal, phoneArea: event.target.value })}
+                    onChange={(event) =>
+                      setPersonal((current) =>
+                        current
+                          ? { ...current, phoneArea: digitsOnly(event.target.value).slice(0, 2) }
+                          : current,
+                      )
+                    }
                     maxLength={2}
+                    inputMode="numeric"
                     required
                     data-testid="profile-phonearea"
                   />
@@ -436,8 +464,19 @@ export function ProfilePage() {
                   <span>Telefone *</span>
                   <input
                     value={personal.phoneNumber}
-                    onChange={(event) => setPersonal({ ...personal, phoneNumber: event.target.value })}
+                    onChange={(event) =>
+                      setPersonal((current) =>
+                        current
+                          ? {
+                              ...current,
+                              phoneNumber: formatPhoneInput(event.target.value, current.phoneType),
+                            }
+                          : current,
+                      )
+                    }
                     required
+                    inputMode="numeric"
+                    maxLength={personal.phoneType === 'Celular' ? 10 : 9}
                     data-testid="profile-phonenumber"
                   />
                 </label>
@@ -549,6 +588,13 @@ export function ProfilePage() {
                       value: { ...addressEditor.value, [field]: value },
                     })
                   }
+                  onFill={(patch) =>
+                    setAddressEditor((current) =>
+                      current
+                        ? { ...current, value: { ...current.value, ...patch } }
+                        : current,
+                    )
+                  }
                   idPrefix="profile-address"
                 />
               </div>
@@ -644,9 +690,12 @@ export function ProfilePage() {
                   <span>Número do cartão *</span>
                   <input
                     value={cardDraft.number}
-                    onChange={(event) => setCardDraft({ ...cardDraft, number: event.target.value })}
+                    onChange={(event) =>
+                      setCardDraft({ ...cardDraft, number: formatCardNumberInput(event.target.value) })
+                    }
                     placeholder="0000 0000 0000 0000"
                     inputMode="numeric"
+                    maxLength={23}
                     required
                     data-testid="profile-card-number"
                   />
@@ -755,10 +804,10 @@ export function ProfilePage() {
                   <span>
                     <strong>{coupon.code}</strong>{' '}
                     <span className={`tag ${coupon.type === 'TROCA' ? 'tag--green' : 'tag--blue'}`}>
-                      {coupon.type === 'TROCA' ? 'Troca' : 'Promocional'}
+                      {coupon.type === 'TROCA' ? 'Troca' : 'Desconto'}
                     </span>
                   </span>
-                  <strong>{formatBRL(coupon.valueCents)}</strong>
+                  <strong>{couponValueLabel(coupon)}</strong>
                 </li>
               ))}
             </ul>

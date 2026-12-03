@@ -292,7 +292,14 @@ export function AdminOrdersPage() {
                         </span>
                       </td>
                       <td>
-                        {item.title} <span className="muted small">({item.quantity}×)</span>
+                        {item.title}{' '}
+                        <span className="muted small">
+                          (
+                          {item.exchangeQuantity && item.exchangeQuantity > 0
+                            ? `troca de ${item.exchangeQuantity} de ${item.quantity}`
+                            : `${item.quantity}×`}
+                          )
+                        </span>
                       </td>
                       <td>
                         {item.exchangeRequestedAt ? formatDate(item.exchangeRequestedAt) : '—'}
