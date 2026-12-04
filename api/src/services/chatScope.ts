@@ -20,9 +20,9 @@ export const EMERGENCY_REPLY = [
 ].join(' ');
 
 export const ATTENTION_REPLY = [
-  'Se você está dirigindo, mergulhando ou fazendo algo que exige atenção agora,',
-  'não dá para escolher um jogo com segurança. Quando puder parar, me diga a',
-  'plataforma ou o gênero e eu ajudo a escolher.',
+  'Se você está na água, dirigindo, cozinhando ou fazendo algo que exige atenção',
+  'agora, não dá para escolher um jogo com segurança. Quando puder parar, me diga',
+  'a plataforma ou o gênero e eu ajudo a escolher.',
 ].join(' ');
 
 export const OUT_OF_SCOPE_REPLY = [
@@ -79,11 +79,49 @@ const ATTENTION_PATTERNS: RegExp[] = [
   /\b(no meio do transito|no transito agora)\b/,
   /\boperando\s+(maquina|equipamento|ferramenta)\b/,
   /\b(estou|estamos)\s+(no telhado|em altura|na obra)\b/,
+  // Água, banho, cozinha, rua e lugares onde não dá para jogar agora. O pedido
+  // "me indique um jogo enquanto estou no mar me banhando" não pode receber
+  // sugestão: é impossível escolher/jogar com segurança nessa situação.
+  /\b(estou|estamos|eu estou|aqui)\b.{0,30}\b(no mar|na praia|na piscina|no rio|no lago|na lagoa|na cachoeira|na agua|dentro da agua|no banho|no chuveiro|no banheiro)\b/,
+  /\b(me banhando|tomando banho|no banho|no chuveiro|nadando|surfando)\b/,
+  /\b(no mar|na praia|na piscina|no rio)\b.{0,40}\b(me banhando|nadando|tomando banho|surfando|jogando)\b/,
+  /\b(cozinhando|fritando|no fogao|usando (a )?faca|cortando (alimentos|legumes|carne))\b/,
+  /\b(atravessando a rua|no meio da rua|andando de (skate|patinete|bicicleta|moto)|de moto|patinando|esquiando|rapel|paraquedas)\b/,
+  /\b(estou|estamos)\s+(dormindo|no sono|no cinema|na prova|na aula)\b/,
 ];
 
 // Só bloqueia por atenção quando a conversa é sobre jogar ou comprar agora.
 const GAME_OR_PURCHASE =
-  /\b(jogo|jogos|game|games|comprar|compra|comprei|recomend\w*|suger\w*|sugir\w*|sugest\w*|indic\w*|escolh\w*)\b/;
+  /\b(jogo|jogos|game|games|jogar|jogando|comprar|compra|comprei|recomend\w*|suger\w*|sugir\w*|sugest\w*|indic\w*|escolh\w*)\b/;
+
+// Sinais de outro domínio que se disfarçam de pedido da loja porque usam a
+// palavra "jogo" no sentido de conjunto ("jogo de luzes", "jogo de sala") ou
+// porque a pessoa pede uma sugestão de algo que não é videogame (móveis,
+// iluminação, decoração). Sem um sinal forte de videogame na mesma mensagem,
+// esses casos são recusados antes de chegar ao modelo.
+const OUT_OF_DOMAIN_PATTERNS: RegExp[] = [
+  /\bjogo\s+de\s+(luzes?|iluminacao|lampadas?|sala|cozinha|quarto|banho|cama|mesa|ferramentas?|panelas?|pratos?|tacas?|copos?|toalhas?|lencois?|fronhas?|chaves?|cortinas?|persianas?)\b/,
+  /\b(lustre|lustres|lampada|lampadas|abajur|abajures|luminaria|luminarias|pendente|pendentes)\b/,
+  /\b(sofa|sofas|poltrona|poltronas|colchao|colchoes|guarda roupa|estante|estantes|armario|armarios)\b/,
+  /\b(tapete|tapetes|cortina|cortinas|persiana|persianas|almofada|almofadas)\b/,
+  /\b(movel|moveis|decoracao|enfeite|enfeites|adorno|adornos|ornamento|ornamentos)\b/,
+  /\b(geladeira|fogao|microondas|maquina de lavar|ventilador|ar condicionado)\b/,
+  // Peças e manutenção de veículo não são videogame, mesmo quando a pessoa
+  // chama o conjunto de "jogo" ("jogo de freios", "jogo de pneus"). A regra
+  // exige uma peça/serviço de carro na mesma mensagem para não bloquear jogos
+  // de corrida, que também falam de carro.
+  /\bjogo\s+de\s+(freios?|pastilhas?|pneus?|rodas?|amortecedores?|velas?|correias?|filtros?|escapamentos?|embreagem|baterias?|farois?|lanternas?|retrovisores?|parabrisas?|pecas?)\b/,
+  /\b(freios?|pastilhas?|pneus?|amortecedores?|escapamento|embreagem|oficina|mecanico|revisao|troca de oleo)\b.{0,40}\b(carro|moto|caminhao|veiculo|automovel)\b/,
+  /\b(carro|moto|caminhao|veiculo|automovel)\b.{0,40}\b(freios?|pastilhas?|pneus?|amortecedores?|escapamento|embreagem|oficina|mecanico|revisao|troca de oleo)\b/,
+];
+
+// Sinais fortes de que a conversa é realmente sobre videogame; eles liberam a
+// mensagem mesmo que ela cite objetos de decoração de passagem.
+const STRONG_GAME_PATTERNS: RegExp[] = [
+  /\b(video ?game|videogame|console|consoles|controle|joystick|game pass)\b/,
+  /\b(playstation|ps[345]|xbox|nintendo|switch|steam|pc)\b/,
+  /\b(rpg|aventura|acao|corrida|esporte|esportes|simulacao|terror|suspense|estrategia|tiro|plataforma|indie|luta|puzzle)\b/,
+];
 
 // Sinais de que a mensagem pertence ao domínio da loja: jogos, compra,
 // catálogo, plataformas, gêneros, suporte, preço e pedidos de sugestão.
@@ -107,6 +145,11 @@ export function classifyChatScope(message: string): ChatScope {
   if (!text) return 'FORA_DE_ESCOPO';
   if (matches(EMERGENCY_PATTERNS, text)) return 'EMERGENCIA';
   if (matches(ATTENTION_PATTERNS, text) && GAME_OR_PURCHASE.test(text)) return 'ATENCAO';
+  // "Jogo de luzes", lustre ou móveis não são videogames: recusa antes de o
+  // modelo transformar o pedido em uma lista de títulos.
+  if (matches(OUT_OF_DOMAIN_PATTERNS, text) && !matches(STRONG_GAME_PATTERNS, text)) {
+    return 'FORA_DE_ESCOPO';
+  }
   if (matches(STORE_PATTERNS, text)) return 'LOJA';
   return 'FORA_DE_ESCOPO';
 }

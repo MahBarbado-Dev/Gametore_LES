@@ -62,9 +62,9 @@ export async function planCoupons(
     throw new ApiError(400, 'Apenas um cupom promocional pode ser utilizado por compra (RN0033).');
   }
 
-  // RN0035/RN0036: usa o valor máximo dos cupons. Ordenados do maior para o
-  // menor, paramos assim que o total da compra é coberto; qualquer cupom além
-  // disso seria desnecessário (é exatamente o caso dos 3 cupons do DRS).
+  // RN0036: usa o valor máximo dos cupons. Ordenados do maior para o menor,
+  // paramos assim que o total da compra é coberto; qualquer cupom além disso
+  // seria desnecessário (é exatamente o caso dos 3 cupons do DRS).
   let sumCents = 0;
   let covered = false;
   const lines: { coupon: Coupon; valueCents: number }[] = [];

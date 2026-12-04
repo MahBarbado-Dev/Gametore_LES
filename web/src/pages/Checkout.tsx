@@ -669,7 +669,7 @@ export function Checkout() {
                 <h2>Pagamento</h2>
                 <p className="muted small">
                   Use um ou mais cartões. Ao adicionar outro cartão, o valor do pedido é dividido
-                  igualmente entre eles. Sem cupons, cada cartão precisa de pelo menos R$ 10,00.
+                  igualmente entre eles. Cada cartão precisa de pelo menos R$ 10,00, com ou sem cupom.
                 </p>
               </div>
             </header>

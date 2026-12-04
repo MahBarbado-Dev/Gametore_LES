@@ -12,7 +12,7 @@
     "prisma:deploy": "prisma migrate deploy",
     "seed": "tsx prisma/seed.ts",
     "prisma:generate": "prisma generate",
-    "test:unit": "tsx --test test/chatScope.test.ts"
+    "test:unit": "tsx --test test/chatScope.test.ts test/chatIntent.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -7,17 +7,44 @@ import {
   buildSystemPrompt,
   historyTurns,
   loadOwnConversation,
+  mentionedCatalogIds,
   serializeMessage,
+  type CatalogProduct,
   type StoredRecommendation,
 } from '../services/aiChat';
+import {
+  emptyMatchReply,
+  extractChatRequest,
+  isConstrained,
+  matchesRequest,
+  requestLabel,
+  requestRefusal,
+} from '../services/chatIntent';
 import { classifyChatScope, guardReply } from '../services/chatScope';
 import { generateText } from '../services/gemini';
+import { formatBRL } from '../services/money';
 import { ensureModel, getModelInfo, getProfile, recommendForUser } from '../services/recommendation';
 import { aiChatSchema, aiFeedbackSchema } from '../validation';
 
 export const aiRouter = Router();
 
 const TITLE_LIMIT = 70;
+
+// Resposta usada quando o modelo cita título fora da plataforma/gênero pedidos.
+function constrainedListReply(items: CatalogProduct[], constraint: string): string {
+  const picked = items.slice(0, 4);
+  const list = picked
+    .map(
+      (item) =>
+        `${item.title} (${item.platformName}, ${item.genre}) por ${formatBRL(item.priceCents)}`,
+    )
+    .join('; ');
+  const extra =
+    items.length > picked.length
+      ? ` Há mais ${items.length - picked.length} títulos nesse mesmo filtro no catálogo.`
+      : '';
+  return `Para ${constraint}, o catálogo ativo tem: ${list}.${extra} Não vou sugerir títulos de outras plataformas ou gêneros.`;
+}
 
 function conversationTitle(messages: { role: string; content: string }[]): string {
   const first = messages.find((message) => message.role === 'USER');
@@ -154,6 +181,32 @@ aiRouter.post('/chat', async (req, res) => {
       return;
     }
 
+    // Plataforma ou gênero que a loja não vende: resposta pronta, sem cards e
+    // sem deixar o modelo trocar o pedido por outra plataforma.
+    const request = extractChatRequest(data.message);
+    const refusal = requestRefusal(request);
+    if (refusal) {
+      const model = await ensureModel();
+      const assistantMessage = await storeAssistantMessage(
+        conversation.id,
+        refusal,
+        [],
+        model.version,
+      );
+      res.status(201).json({
+        conversation: {
+          id: conversation.id,
+          title: conversationTitle([...conversation.messages, userMessage]),
+        },
+        message: serializeMessage(assistantMessage),
+        model: { version: model.version, name: 'filtro-pedido' },
+      });
+      return;
+    }
+
+    const constrained = isConstrained(request);
+    const constraint = constrained ? requestLabel(request) : undefined;
+
     const { recommendations, profile, model } = await recommendForUser(req.user!.id, 10);
     const catalog = await prisma.product.findMany({
       where: { active: true, stock: { gt: 0 } },
@@ -162,7 +215,7 @@ aiRouter.post('/chat', async (req, res) => {
       take: 60,
     });
 
-    const catalogEntries = catalog.map((product) => ({
+    const fullCatalog: CatalogProduct[] = catalog.map((product) => ({
       id: product.id,
       title: product.title,
       platformName: product.platform.name,
@@ -173,11 +226,39 @@ aiRouter.post('/chat', async (req, res) => {
       stock: product.stock,
     }));
 
+    // Só o que atende ao pedido chega ao modelo: catálogo e sugestões já saem
+    // filtrados por plataforma e gênero.
+    const catalogEntries = constrained
+      ? fullCatalog.filter((item) => matchesRequest(item, request))
+      : fullCatalog;
+    const allowedRecommendations = constrained
+      ? recommendations.filter((item) => matchesRequest(item, request))
+      : recommendations;
+
+    if (constrained && catalogEntries.length === 0) {
+      const assistantMessage = await storeAssistantMessage(
+        conversation.id,
+        emptyMatchReply(request),
+        [],
+        model.version,
+      );
+      res.status(201).json({
+        conversation: {
+          id: conversation.id,
+          title: conversationTitle([...conversation.messages, userMessage]),
+        },
+        message: serializeMessage(assistantMessage),
+        model: { version: model.version, name: 'filtro-catalogo' },
+      });
+      return;
+    }
+
     const system = buildSystemPrompt({
       userName: req.user!.name,
       profile,
-      recommendations,
+      recommendations: allowedRecommendations,
       catalog: catalogEntries,
+      constraint,
     });
 
     const turns = [
@@ -189,15 +270,31 @@ aiRouter.post('/chat', async (req, res) => {
 
     const answer = await generateText(system, turns);
 
+    // Conferência pós-modelo: se o texto citou algum título do catálogo que não
+    // atende ao pedido, a resposta é substituída por uma lista determinística
+    // apenas com os títulos permitidos.
+    let answerText = answer.text;
+    let modelName = answer.model;
+    if (constrained) {
+      const allowedIds = new Set(catalogEntries.map((item) => item.id));
+      const offRequest = mentionedCatalogIds(answer.text, fullCatalog).some(
+        (id) => !allowedIds.has(id),
+      );
+      if (offRequest) {
+        answerText = constrainedListReply(catalogEntries, constraint!);
+        modelName = 'filtro-catalogo';
+      }
+    }
+
     const stored = buildChatRecommendations({
-      answer: answer.text,
+      answer: answerText,
       catalog: catalogEntries,
-      recommendations,
+      recommendations: allowedRecommendations,
     });
 
     const assistantMessage = await storeAssistantMessage(
       conversation.id,
-      answer.text,
+      answerText,
       stored,
       model.version,
     );
@@ -205,7 +302,7 @@ aiRouter.post('/chat', async (req, res) => {
     res.status(201).json({
       conversation: { id: conversation.id, title: conversationTitle([...conversation.messages, userMessage]) },
       message: serializeMessage(assistantMessage),
-      model: { version: model.version, name: answer.model },
+      model: { version: model.version, name: modelName },
     });
   } catch (error) {
     await prisma.aiMessage.delete({ where: { id: userMessage.id } }).catch(() => undefined);

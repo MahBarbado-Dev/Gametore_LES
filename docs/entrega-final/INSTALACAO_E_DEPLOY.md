@@ -120,7 +120,7 @@ Gametore_LES/
 └── README.md
 ```
 
-Para abrir o terminal já na pasta certa no Windows: abra a pasta no Explorador de Arquivos, clique na barra de endereço, digite `cmd` e pressione Enter.
+Para abrir o terminal já na pasta correta no Windows: abra a pasta raiz no Explorador de Arquivos, clique na barra de endereço, digite `cmd` e pressione Enter.
 
 ---
 
@@ -289,10 +289,14 @@ npx playwright install chromium firefox
 Depois escolha um roteiro:
 
 ```bash
-npm run test:ui        # painel interativo (Chromium)
-npm run test:ui:demo   # painel em Firefox tela cheia (apresentação)
-npm run test:venda     # roteiro completo de venda, em tela cheia
-npm run test:cliente   # cadastro de cliente pelo admin
+npm run test:ui          # painel interativo (Chromium)
+npm run test:ui:demo     # painel em Firefox tela cheia (apresentação)
+npm run test:venda       # roteiro completo de venda, em tela cheia
+npm run test:cliente     # cadastro de cliente pelo admin
+npm run test:venda-troca # fluxo completo de venda e troca (3 cartões e cupom)
+npm run test:troca       # somente o fluxo de troca de itens
+npm run test:grafico     # gráfico de vendas: período e filtro por plataforma
+npm run test:assistente  # assistente com IA: sugestão e recusa fora do escopo
 ```
 
 **Atenção:** todos esses comandos executam `db:reset` antes; eles apagam os dados atuais e recriam o banco de demonstração.

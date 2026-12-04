@@ -177,17 +177,19 @@ Transição para o sistema: “Agora vou operar o sistema pela interface, com um
 1. Clique em **Finalizar compra**.
 2. Selecione o endereço de entrega (São Paulo/SP).
 3. Mostre o frete **R$ 32,40** e o total **R$ 876,50**.
-4. **Antes de aplicar o cupom**, adicione um cartão e tente colocar **R$ 5,00** nele, completando o restante nos outros. Clique em finalizar.
-5. Mostre a mensagem de recusa: “Cada cartão deve ter no mínimo R$ 10,00 quando não há cupons (RN0034).”
-6. **Narração:** “Sem cupom, cada cartão precisa de pelo menos R$ 10,00. Com cupom, a regra RN0035 permite que o residual fique abaixo desse valor. Vou aplicar o cupom agora.”
+4. Adicione os cartões e tente colocar **R$ 5,00** em um deles, completando o restante nos outros (R$ 410,75 e R$ 410,75). Clique em finalizar.
+5. Mostre a recusa: “Cada cartão deve ter no mínimo R$ 10,00, com ou sem cupom (RN0034).”
+6. **Narração:** “Cada cartão precisa de pelo menos R$ 10,00. Agora vou aplicar o cupom de troca e repetir a tentativa com R$ 5,00.”
 7. Aplique o cupom de troca de **R$ 50,00**.
 8. Confirme que o restante passou a **R$ 826,50**.
-9. Distribua:
+9. Repita a tentativa: **R$ 5,00** no primeiro cartão e **R$ 410,75** nos outros dois. Finalize e mostre a recusa novamente.
+10. **Narração:** “O cupom reduziu o total, mas o mínimo de R$ 10,00 por cartão continua valendo. Vou distribuir corretamente.”
+11. Distribua:
    - Visa: R$ 300,00;
    - Mastercard: R$ 300,00;
    - Elo: R$ 226,50.
-10. Mostre “Valor completo” e a soma: 50,00 + 300,00 + 300,00 + 226,50 = 876,50.
-11. Finalize. Mostre o número do pedido `PED-2026-xxxx` e o total.
+12. Mostre “Valor completo” e a soma: 300,00 + 300,00 + 226,50 = 826,50 (o cupom de R$ 50,00 completou os R$ 876,50).
+13. Finalize. Mostre o número do pedido `PED-2026-xxxx` e o total.
 
 **Narração:** “O cupom abateu R$ 50,00 e os três cartões pagaram os R$ 826,50 restantes. A soma fecha exatamente com o total do pedido, incluindo o frete.”
 
@@ -379,7 +381,7 @@ Abra os arquivos nesta ordem e explique o caminho:
 - [ ] PPT aparece e cobre os blocos obrigatórios.
 - [ ] Operação manual está contínua e mostra admin/cliente.
 - [ ] Os 5 produtos e as quantidades corretas aparecem.
-- [ ] A recusa de R$ 10,00 e a explicação da RN0035 aparecem.
+- [ ] A recusa de R$ 10,00 aparece duas vezes: sem cupom e com o cupom aplicado.
 - [ ] O número do pedido aparece.
 - [ ] Os status EM TRANSPORTE e ENTREGUE aparecem.
 - [ ] A troca de 1 unidade, o recebimento e o cupom gerado aparecem.

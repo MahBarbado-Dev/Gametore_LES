@@ -101,6 +101,10 @@ npm run test:ui                           # painel para escolher um roteiro (Chr
 npm run test:ui:demo                      # painel com o mesmo roteiro em Firefox tela cheia
 npm run test:venda                        # apresentação da venda, em tela cheia
 npm run test:cliente                      # apresentação do cadastro de cliente
+npm run test:venda-troca                  # apresentação do fluxo completo de venda e troca
+npm run test:troca                        # apresentação do fluxo de troca de itens
+npm run test:grafico                      # apresentação do gráfico de vendas
+npm run test:assistente                   # apresentação do assistente com IA
 ```
 
 Atenção: os comandos de teste **recriam o banco**, apagando pedidos e dados criados manualmente.
@@ -155,8 +159,8 @@ No plano gratuito o disco é temporário: um novo deploy ou reinício restaura o
 | RF0038 | Pedido finalizado com status `EM ABERTO` |
 | RN0031 | Estoque reservado ao adicionar ao carrinho, revalidado na finalização e baixado após o pedido |
 | RN0033 | No máximo um cupom promocional por compra |
-| RN0034 | Vários cartões por compra, mínimo de R$ 10,00 por cartão quando não há cupons |
-| RN0035 | Com cupons, o cartão pode ficar abaixo de R$ 10,00 |
+| RN0034 | Vários cartões por compra, mínimo de R$ 10,00 por cartão — com ou sem cupom |
+| RN0035 | *(substituída)*: o cupom não reduz o mínimo por cartão; a regra dos R$ 10,00 vale sempre |
 | RN0036 | Uso máximo dos cupons; excedente gera cupom de troca; cupom desnecessário é recusado |
 | RN0024 / RN0025 | Campos obrigatórios do cartão e bandeira cadastrada no sistema |
 | RNF0012 | Toda escrita gera `AuditLog` com data/hora, usuário, ação e dados alterados |
@@ -178,8 +182,7 @@ Acrescenta-se **R$ 2,50 por item** (a soma das quantidades). Exemplo: 2 itens pa
 ### Cupons e pagamento
 
 - Um cupom promocional por compra (**RN0033**).
-- Vários cartões são aceitos; sem cupons, cada cartão precisa de no mínimo **R$ 10,00** (**RN0034**).
-- Com cupons, o valor restante no cartão pode ser menor que R$ 10,00 (**RN0035**).
+- Vários cartões são aceitos; cada cartão precisa de no mínimo **R$ 10,00**, com ou sem cupom (**RN0034**). O cupom reduz o total, não o mínimo por cartão.
 - Os cupons são aplicados do maior para o menor até cobrir o total. Cupons além do necessário são recusados como “desnecessários” (**RN0036**).
 - Se os cupons superarem o total, a diferença vira um cupom de troca `TROCA-PED-...` disponível no perfil (**RN0036 / RF0045**).
 - O administrador também pode **emitir cupons** no dossiê do cliente: escolhe troca ou desconto e informa o valor em reais ou o percentual. O percentual é calculado sobre o total do pedido (mercadorias + frete) no momento da compra; cupons de troca permanecem sempre em reais.
@@ -297,10 +300,14 @@ Comparação por produto individual, exportação dos dados do gráfico (RF0058)
 npm run test:ui
 ```
 
-Recria o banco e abre o **painel do Playwright** com os dois roteiros da versão:
+Recria o banco e abre o **painel do Playwright** com os seis roteiros da versão:
 
 - `fluxo completo de venda: login, novo endereço, cupom, dois cartões e mais duas compras`
 - `cadastro de cliente no admin: novo usuário, endereço e login com a conta criada`
+- `fluxo completo de venda e troca: cliente novo, três cartões, cupom de troca e devolução ao estoque`
+- `fluxo de troca de itens: solicitação, autorização, envio, recebimento e cupom gerado`
+- `gráfico de vendas: período de março a outubro de 2026 e filtro por plataforma`
+- `assistente com IA: sugestão para PlayStation 5 e recusa de um pedido absurdo`
 
 Clique no **▶** ao lado do teste desejado (ou em *Run all*). À esquerda aparecem as etapas com um check em cada uma que passou; clicando em uma etapa, o painel mostra a tela daquele momento (antes e depois). O Chromium abre durante a execução e pode ser parado pelo botão de *stop* do painel. Para a apresentação em tela cheia no Firefox, use `npm run test:ui:demo` (mesmo painel, mas o roteiro roda no Firefox em modo quiosque) ou os comandos das seções seguintes. No modo quiosque, o Firefox cobre o painel durante a execução: use Alt+Tab para voltar ao painel ou Alt+F4 para encerrar antes do fim. O modo quiosque abre no monitor principal do Windows; se for apresentar em outro monitor, espelhe a tela ou defina o monitor da apresentação como principal.
 
@@ -315,7 +322,7 @@ npm run test:venda
 
 Recria o banco e executa o roteiro completo de compra em **Firefox, em tela cheia** (modo quiosque, sem as barras do navegador), com ritmo de apresentação: login do cliente, escolha de um jogo, carrinho, cadastro de um novo endereço de entrega em Recife/PE, aplicação do cupom `PROMO10`, pagamento com o cartão Visa do perfil mais um cartão novo (valor dividido entre os dois), finalização da compra e mais duas compras usando apenas o endereço e o cartão já salvos. No fim, abre **Meus pedidos** e confere os três pedidos com status `EM ABERTO`. Durante a execução, o campo em uso é trazido ao centro da tela, recebe um destaque e é digitado caractere por caractere; uma faixa inferior mostra o passo atual. Para interromper antes do fim, use `Alt+F4`.
 
-O ritmo pode ser ajustado sem alterar o teste: `DEMO_DIGITACAO` (ms por caractere, padrão 55), `DEMO_LEITURA` (pausa de leitura, padrão 1400 ms) e `DEMO_HUD=0` (esconde a faixa de passos). O comando `npm test` continua executando os dois roteiros.
+O ritmo pode ser ajustado sem alterar o teste: `DEMO_DIGITACAO` (ms por caractere, padrão 55), `DEMO_LEITURA` (pausa de leitura, padrão 1400 ms) e `DEMO_HUD=0` (esconde a faixa de passos). O comando `npm test` continua executando os roteiros da pasta `tests`.
 
 ### Demonstração do cadastro de cliente (apresentação)
 
@@ -324,6 +331,38 @@ npm run test:cliente
 ```
 
 Recria o banco e abre o **Firefox em tela cheia** com o mesmo ritmo do roteiro de venda: login como administrador (`admin@demo.com`), abertura de **Clientes**, cadastro de **Marina Costa** com dados pessoais, telefone, ranking, senha, endereço residencial na Avenida Paulista (cobrança e entrega reaproveitam o mesmo endereço) e conclusão com o código gerado (`CLI-0005`). Em seguida, o administrador sai e o roteiro entra com o e-mail e a senha do cliente recém-criado, mostrando a página inicial com o nome dele no topo e os dados em **Meu perfil**. Para interromper antes do fim, use `Alt+F4`.
+
+### Demonstração do fluxo completo de venda e troca (apresentação)
+
+```bash
+npm run test:venda-troca
+```
+
+Recria o banco e executa o roteiro em **Firefox tela cheia** com o mesmo ritmo dos outros: o administrador cadastra **Renata Alves** e emite um cupom de troca de R$ 150,00 para ela — é assim que o cupom usado na primeira compra passa a existir. O cliente entra, altera o endereço de entrega (e recarrega a página para comprovar que ficou gravado), cadastra três cartões, monta um carrinho com 9 itens (4/2/1/1/1) e vai ao checkout. A regra do mínimo por cartão vale **com ou sem cupom**: o roteiro tenta pagar R$ 5,00 em um cartão e o sistema recusa; aplica o cupom de R$ 150,00 e tenta de novo com R$ 5,00 — recusa outra vez; só então ajusta os três cartões e finaliza. O administrador confirma pagamento, despacha e entrega; o cliente pede a troca de 2 das 4 unidades de Sea of Thieves; o administrador autoriza, o cliente envia e o administrador recebe com devolução ao estoque, gerando o cupom de R$ 199,80. No fim, o cliente confere o cupom no perfil. Como há várias trocas de sessão, o roteiro tem 15 minutos de limite. Para interromper antes do fim, use `Alt+F4`.
+
+### Demonstração do fluxo de troca de itens (apresentação)
+
+```bash
+npm run test:troca
+```
+
+Recria o banco e executa **somente a troca**, usando um pedido `ENTREGUE` que já existe no seed (cliente **Ana Paula Souza**): a cliente entra, abre o pedido entregue com *The Last of Us Part II* e pede a troca de 1 unidade, informando o motivo. O administrador autoriza a troca; a cliente marca o item como enviado; o administrador confirma o recebimento, devolve a unidade ao estoque e o sistema gera o cupom de troca de **R$ 199,90** (1 × R$ 199,90). O roteiro termina mostrando o cupom recém-gerado na tela do pedido e na área de cupons do perfil. O pedido é localizado pela própria tela (primeiro pedido entregue com esse jogo), então a numeração do seed pode mudar sem quebrar o roteiro. Para interromper antes do fim, use `Alt+F4`.
+
+### Demonstração do gráfico de vendas (apresentação)
+
+```bash
+npm run test:grafico
+```
+
+Recria o banco e abre o **Firefox em tela cheia** direto em **Análise de vendas**: o administrador começa no período padrão (últimos 6 meses) com as três plataformas comparadas, muda o mês final para **outubro/2026** e o inicial para **março/2026** — os indicadores e o gráfico são refeitos a cada mudança — e depois usa o filtro de categorias para ver **só PlayStation**, **só Xbox** e **só Nintendo Switch**, voltando às três linhas no fim. Cada linha usa a cor da marca e a legenda mostra o total de cada plataforma no período. Para interromper antes do fim, use `Alt+F4`.
+
+### Demonstração do assistente com IA (apresentação)
+
+```bash
+npm run test:assistente
+```
+
+Recria o banco e abre o **Firefox em tela cheia** no **Assistente IA** com a cliente **Ana Paula Souza** (`ana.souza@demo.com`), que tem histórico de compras e avaliações. O roteiro inicia uma conversa limpa e faz duas perguntas: primeiro **“Me indique algum jogo de ação para PlayStation 5”** — o assistente responde citando jogos do catálogo e a resposta traz os cards de sugestão, todos de PlayStation; depois **“Gostaria de um jogo de freios para o meu carro, qual você me indica?”** — o guardrail de escopo reconhece que freios não são videogame, recusa o pedido e **não devolve nenhuma sugestão**. A primeira resposta depende do Gemini e pode levar alguns segundos (o roteiro espera até 90 s); a recusa é determinística e aparece na hora. Para interromper antes do fim, use `Alt+F4`.
 
 ## Etapa 4 — Gestão de pedidos e trocas
 
@@ -383,6 +422,7 @@ A solução tem duas partes com papéis separados:
 
 1. **Recomendador treinado localmente** — aprende com o histórico de compras e com as avaliações das respostas do chat, gera o ranking de sugestões e as justificativas. Nenhum treinamento acontece na nuvem.
 2. **Gemini (LLM)** — apenas conversa: interpreta a pergunta, usa o catálogo e as sugestões já ranqueadas como contexto e responde em português. Ele **não escolhe** os produtos, o que evita inventar jogos fora do catálogo.
+3. **Guardrails de escopo antes do modelo** — a mensagem passa por filtros determinísticos (`chatScope` e `chatIntent`) antes de chegar ao Gemini. Pedidos de jogos em situações de risco, plataformas fora do catálogo (Game Boy, PC), gêneros que a loja não tem e objetos que usam a palavra “jogo” em outro sentido são recusados ou respondidos por um texto padrão, sem sugestões. É o caso de “jogo de freios para o meu carro”: a resposta apenas explica o escopo da loja e não indica nenhum título.
 
 ### Por que Gemini no plano gratuito
 
@@ -457,7 +497,8 @@ O seed cria **16 conversas avaliadas** (8 da Ana, 8 da Carla; 12 úteis e 4 não
 2. Pergunte algo de busca/conteúdo, como “qual jogo parece com Zelda?”. A resposta usa o catálogo e as sugestões do recomendador.
 3. Avalie uma resposta como **Útil** ou **Não útil**. O aviso confirma o registro e a versão do modelo aumenta; o ranking das próximas sugestões no chat já reflete a avaliação.
 4. Saia e entre como **Carla** (`carla.mendes@demo.com` / `Senha@123`). As sugestões mudam (novidades de Xbox/RPG e aventura), porque o recomendador usa o histórico de compras de cada cliente.
-5. Aviso: sem `GEMINI_API_KEY`, o chat responde com erro de configuração, mas o feedback das respostas continua funcionando.
+5. Teste o limite do escopo com uma pergunta absurda como “gostaria de um jogo de freios para o meu carro, qual você me indica?”. O assistente explica que só ajuda com jogos da loja, recusa o pedido e não mostra nenhum card de sugestão.
+6. Aviso: sem `GEMINI_API_KEY`, o chat responde com erro de configuração, mas o feedback das respostas continua funcionando.
 
 ### Observação sobre testes
 

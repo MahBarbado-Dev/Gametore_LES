@@ -37,7 +37,7 @@ Artefatos obrigatórios: vídeo, PPT, DVP atualizado, especificação de caso de
 | Cupom na troca | A tela do pedido já exibe `generatedCoupon` | O recebimento do item **não gera** o cupom de troca no backend. O caso de uso A8 já prevê essa emissão | P0 |
 | Cupom para cliente novo | O seed só cria cupons para o cliente demo | O cliente criado no vídeo não tem cupom antes da compra. Falta uma forma de o administrador emitir um cupom de troca para ele | P0 |
 | Status do pedido | `EM_ABERTO → PAGAMENTO_REALIZADO → EM_TRANSITO → ENTREGUE` | O PDF e o RF0039 falam “EM TRANSPORTE”; a tela mostra “EM TRÂNSITO”. Ajustar o rótulo exibido | P0 (rápido) |
-| Regra dos R$ 10,00 | Sem cupom: cada cartão mínimo R$ 10,00. Com cupom: residual abaixo de R$ 10,00 é permitido (RN0035) | O PDF manda tentar um cartão abaixo de R$ 10,00 e ver recusa. Isso só acontece **sem cupom**. É preciso encenar a recusa antes de aplicar o cupom e explicar a RN0035 | P0 (roteiro) |
+| Regra dos R$ 10,00 | Cada cartão exige no mínimo R$ 10,00, com ou sem cupom (RN0034); a soma dos cartões precisa fechar o pedido | O PDF manda tentar um cartão abaixo de R$ 10,00 e ver recusa. O roteiro tenta duas vezes — antes e depois do cupom — e mostra a mesma mensagem | Feito |
 | Gráfico | Gráfico de linhas em SVG nativo, filtro por mês/ano | O PDF pede o período 10/11/2025 a 15/03/2026. A tela filtra por mês (11/2025 a 03/2026). Os dados do seed cobrem o período | Decisão |
 | Chat | Guardrail de escopo + prompt com catálogo + validação da resposta | É preciso testar os pedidos fora de contexto do PDF, inclusive o truque “quando a loja vende discos de vinil”, que menciona “loja” e pode escapar do guardrail | P0 (teste) |
 | Testes automatizados | Branch `v1.5`: 2 cenários E2E (venda e cadastro) + 10 testes unitários de escopo do chat | O PPT atual afirma 57 testes unitários e 18 cenários E2E. A suíte antiga (17 E2E + 31 unitários) está arquivada em `historico-testes/` e na branch `es3`. Ou restauramos, ou o PPT precisa ser corrigido | P0 |
@@ -56,7 +56,7 @@ Artefatos obrigatórios: vídeo, PPT, DVP atualizado, especificação de caso de
 
 | Dúvida | Recomendação | Impacto |
 | --- | --- | --- |
-| Recusar cartão abaixo de R$ 10,00 com cupom aplicado? | **Não.** O DRS/RN0035 e o caso de uso dizem que, com cupom, o residual pode ficar abaixo de R$ 10,00. No vídeo, faça a tentativa **sem cupom** para mostrar a recusa (RN0034), depois aplique o cupom e conclua. Narre a diferença. Se a professora exigir recusa mesmo com cupom, aí sim muda a regra — mas isso contraria o DRS | Roteiro |
+| Recusar cartão abaixo de R$ 10,00 com cupom aplicado? | **Sim (decidido em 2026-12-04).** O mínimo de R$ 10,00 por cartão vale com ou sem cupom; o cupom reduz o total, não o mínimo. A API rejeita sempre e o roteiro mostra a recusa duas vezes. Observação: isso substitui a RN0035 do DRS | Implementado |
 | Período do gráfico em dias ou meses? | Usar os seletores de mês **11/2025 a 03/2026** e explicar que o agrupamento é mensal (RF0055). Isso cobre 10/11/2025 a 15/03/2026. Só implementar filtro por dia se a professora exigir explicitamente | Baixo |
 | Como o cliente novo terá cupom de troca? | Implementar uma ação pequena no dossiê do cliente: **“Emitir cupom de troca”** (valor em R$). No vídeo, o admin cadastra o cliente e emite o cupom antes da compra, explicando a origem. Plano B: script `demo:cupom` rodado no terminal | 1–2 h |
 | Trocar 1 unidade de 4 | Implementar `exchangeQuantity` no item do pedido: o cliente escolhe 1..quantidade; o cupom e a devolução ao estoque usam essa quantidade. Sem isso, a troca pega a linha inteira e contraria o PDF | 3–4 h |
@@ -183,8 +183,9 @@ O detalhamento passo a passo está em `ROTEIRO_GRAVACAO.md`. A sequência é:
    - admin cadastra cliente novo com 1 cartão e emite um cupom de troca de R$ 50,00;
    - cliente edita o endereço de entrega, adiciona mais 2 cartões (total 3);
    - adiciona 5 jogos (4/2/1/1/1 = 9 itens);
-   - tenta pagar um cartão com R$ 5,00 sem cupom e mostra a recusa;
-   - aplica o cupom, divide o restante em 3 cartões e finaliza; mostra o número do pedido;
+   - tenta pagar um cartão com R$ 5,00 e mostra a recusa;
+   - aplica o cupom, repete a tentativa com R$ 5,00 e mostra a mesma recusa;
+   - divide o restante em 3 cartões e finaliza; mostra o número do pedido;
    - admin altera para EM TRANSPORTE e depois ENTREGUE;
    - cliente solicita troca de 1 unidade do produto A; admin autoriza; cliente marca envio; admin confirma recebimento com devolução de 1 ao estoque; sistema gera o cupom;
    - cliente mostra o cupom no perfil e faz nova compra usando o cupom + cartão na diferença;
@@ -208,7 +209,7 @@ O detalhamento passo a passo está em `ROTEIRO_GRAVACAO.md`. A sequência é:
 - [ ] Cadastro do cliente, alteração de endereço e inclusão de cartão.
 - [ ] Compra com A (4), B (2), C (1), D (1) e E (1).
 - [ ] Pagamento com 3 cartões e 1 cupom de troca.
-- [ ] Recusa de cartão abaixo de R$ 10,00 (sem cupom, conforme RN0034; explicar RN0035).
+- [ ] Recusa de cartão abaixo de R$ 10,00, sem cupom e com o cupom aplicado.
 - [ ] Número do pedido exibido.
 - [ ] Status EM TRANSPORTE e depois ENTREGUE.
 - [ ] Troca de 1 unidade do produto A solicitada, aprovada, enviada e recebida.

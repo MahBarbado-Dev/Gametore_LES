@@ -263,14 +263,12 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
       );
     }
 
-    if (plan.appliedCents === 0) {
-      const belowMinimum = cardSnapshots.find((card) => card.amountCents < CARD_MIN_CENTS);
-      if (belowMinimum) {
-        throw new ApiError(
-          400,
-          `Cada cartão deve ter no mínimo ${formatBRL(CARD_MIN_CENTS)} quando não há cupons (RN0034).`,
-        );
-      }
+    const belowMinimum = cardSnapshots.find((card) => card.amountCents < CARD_MIN_CENTS);
+    if (belowMinimum) {
+      throw new ApiError(
+        400,
+        `Cada cartão deve ter no mínimo ${formatBRL(CARD_MIN_CENTS)}, com ou sem cupom (RN0034).`,
+      );
     }
 
     const orderCount = await tx.order.count();

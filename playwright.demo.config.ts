@@ -9,11 +9,15 @@ import { defineConfig } from '@playwright/test';
  * - slowMo: 1,3 s entre as ações, além das pausas e da digitação do roteiro.
  *
  * Comandos:
- *   npm run test:venda    fluxo completo de venda
- *   npm run test:cliente  cadastro de cliente no admin e login com a nova conta
- *   npm run test:ui:demo  painel para escolher o roteiro, com o navegador em
- *                         tela cheia (o painel fica atrás do quiosque durante
- *                         a execução; use Alt+Tab para voltar a ele)
+ *   npm run test:venda        fluxo completo de venda
+ *   npm run test:cliente      cadastro de cliente no admin e login com a nova conta
+ *   npm run test:venda-troca  fluxo completo de venda e troca (3 cartões e cupom)
+ *   npm run test:troca        somente o fluxo de troca de itens
+ *   npm run test:grafico      gráfico de vendas: período e filtro por plataforma
+ *   npm run test:assistente   assistente com IA: sugestão e recusa fora do escopo
+ *   npm run test:ui:demo      painel para escolher o roteiro, com o navegador em
+ *                             tela cheia (o painel fica atrás do quiosque durante
+ *                             a execução; use Alt+Tab para voltar a ele)
  *
  * O modo quiosque abre no monitor principal do Windows. Para apresentar em
  * outro monitor, espelhe a tela ou defina o monitor da apresentação como
@@ -27,7 +31,14 @@ import { defineConfig } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './tests',
-  testMatch: ['01-venda-fluxo-completo.spec.ts', '02-novo-cliente.spec.ts'],
+  testMatch: [
+    '01-venda-fluxo-completo.spec.ts',
+    '02-novo-cliente.spec.ts',
+    '03-venda-e-troca.spec.ts',
+    '04-troca-de-itens.spec.ts',
+    '05-grafico-vendas.spec.ts',
+    '06-assistente-ia.spec.ts',
+  ],
   timeout: 360_000,
   expect: { timeout: 20_000 },
   fullyParallel: false,

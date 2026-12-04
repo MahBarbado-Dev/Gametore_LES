@@ -20,7 +20,11 @@
     "test:ui": "npm run db:reset && playwright test --ui",
     "test:ui:demo": "npm run db:reset && playwright test --ui --config=playwright.demo.config.ts",
     "test:venda": "npm run db:reset && playwright test --config=playwright.demo.config.ts tests/01-venda-fluxo-completo.spec.ts",
-    "test:cliente": "npm run db:reset && playwright test --config=playwright.demo.config.ts tests/02-novo-cliente.spec.ts"
+    "test:cliente": "npm run db:reset && playwright test --config=playwright.demo.config.ts tests/02-novo-cliente.spec.ts",
+    "test:venda-troca": "npm run db:reset && playwright test --config=playwright.demo.config.ts tests/03-venda-e-troca.spec.ts",
+    "test:troca": "npm run db:reset && playwright test --config=playwright.demo.config.ts tests/04-troca-de-itens.spec.ts",
+    "test:grafico": "npm run db:reset && playwright test --config=playwright.demo.config.ts tests/05-grafico-vendas.spec.ts",
+    "test:assistente": "npm run db:reset && playwright test --config=playwright.demo.config.ts tests/06-assistente-ia.spec.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
